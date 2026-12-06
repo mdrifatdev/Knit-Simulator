@@ -8,24 +8,24 @@ export default function DesignGuide({ preset }: { preset: PresetKey }) {
   // at the boundary, this guards any other path that reaches here).
   const info = INFO[preset] ?? INFO.custom
   return (
-    <section className="rounded-2xl border border-outline bg-white p-3 shadow-sm sm:p-4 dark:border-ink-outline dark:bg-ink-surface">
+    <section className="rounded-2xl border border-outline bg-white p-4 shadow-sm dark:border-ink-outline dark:bg-ink-surface">
       <h2 className="mb-2 flex items-center gap-2 text-base font-bold tracking-tight">
         <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-paper-container text-onsurface-variant dark:bg-ink-high dark:text-ink-variant">
           <InfoIcon size={14} />
         </span>
-        ডিজাইন গাইড
+        এই ফেব্রিক কীভাবে কাজ করে
       </h2>
-      <details open>
-        <summary className="cursor-pointer text-sm font-semibold">{info.t}</summary>
+      {/* Short plain-Bangla summary first (2–3 lines); details expandable. */}
+      <p className="text-sm leading-relaxed text-onsurface-variant dark:text-ink-variant">
+        <b className="text-onsurface dark:text-ink-text">{info.t}।</b> {info.what} {info.look}
+      </p>
+      <details className="mt-2">
+        <summary className="cursor-pointer text-sm font-semibold text-cobalt dark:text-cobalt-soft">
+          আরও জানুন
+        </summary>
         <div className="mt-2 space-y-2 text-sm text-onsurface-variant dark:text-ink-variant">
           <p>
-            <b>কী:</b> {info.what}
-          </p>
-          <p>
             <b>কীভাবে:</b> {info.how}
-          </p>
-          <p>
-            <b>দেখবেন:</b> {info.look}
           </p>
           {info.use ? (
             <p>

@@ -74,26 +74,45 @@ export default function CamMatrix({
   onReset,
 }: Props) {
   return (
-    <section className="min-w-0 rounded-2xl border border-outline bg-white p-3 shadow-sm sm:p-4 dark:border-ink-outline dark:bg-ink-surface">
-      <div className="mb-3 flex flex-wrap items-center gap-x-2 gap-y-1">
+    <section
+      id="step-2"
+      className="min-w-0 scroll-mt-32 rounded-2xl border border-outline bg-white p-4 shadow-sm dark:border-ink-outline dark:bg-ink-surface"
+    >
+      <div className="mb-1 flex flex-wrap items-center gap-x-2 gap-y-1">
         <h2 className="flex min-w-0 items-center gap-2 text-base font-bold tracking-tight">
           <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-cobalt text-xs text-white dark:bg-cobalt-bright">২</span>
-          <span className="truncate">ক্যাম অ্যারেঞ্জমেন্ট ম্যাট্রিক্স</span>
+          <span className="truncate">ক্যাম সাজান</span>
         </h2>
-        <span className="w-full text-[11px] text-onsurface-variant sm:w-auto sm:flex-1 sm:text-right dark:text-ink-variant">হেডারে ক্লিক করে কলাম পাল্টান</span>
+      </div>
+      <p className="mb-3 text-sm text-onsurface-variant dark:text-ink-variant">
+        প্রতিটি ফিডারে কোন সুই কী করবে, তা বাছুন। ঘরে ট্যাপ করলে বদলে যাবে।
+      </p>
+
+      {/* Legend — one line per action, plain Bangla. */}
+      <div className="mb-3 grid grid-cols-3 gap-2 text-center">
+        <div className="rounded-xl border border-cobalt/40 bg-cobalt-container px-2 py-2 dark:border-cobalt-bright/50 dark:bg-cobalt-on-container">
+          <div className="text-lg font-bold leading-none text-cobalt-on-container dark:text-cobalt-container">∧ নিট</div>
+          <div className="mt-1 text-[11px] leading-snug text-cobalt-on-container dark:text-cobalt-container">সুতা দিয়ে লুপ বানায়</div>
+        </div>
+        <div className="rounded-xl border border-[#d9a441] bg-[#fef3c7] px-2 py-2 dark:border-[#8a6d1b] dark:bg-[#2e230a]">
+          <div className="text-lg font-bold leading-none text-[#92400e] dark:text-[#fde68a]">∨ টাক</div>
+          <div className="mt-1 text-[11px] leading-snug text-[#92400e] dark:text-[#fde68a]">সুতা ধরে রাখে, লুপ বানায় না</div>
+        </div>
+        <div className="rounded-xl border border-outline bg-paper-low px-2 py-2 dark:border-ink-outline dark:bg-ink-low">
+          <div className="text-lg font-bold leading-none text-onsurface-variant dark:text-ink-variant">— মিস</div>
+          <div className="mt-1 text-[11px] leading-snug text-onsurface-variant dark:text-ink-variant">সুতা নেয় না, ফাঁকা থাকে</div>
+        </div>
       </div>
 
       <p className="mb-2 text-xs text-onsurface-variant dark:text-ink-variant">
-        {mirror ? (
-          <>
-            <b>∧</b> সিলিন্ডারে নিট · <b>∨</b> ডায়ালে নিট · <b>—</b> মিস · ঘরে ক্লিক করলে ঘুরবে
-          </>
-        ) : (
-          <>
-            <b>∧</b> নিট · <b>∨</b> টাক · <b>—</b> মিস · ঘরে ক্লিক করলে ঘুরবে
-          </>
-        )}
+        হেডারে ট্যাপ করলে পুরো কলাম একসাথে বদলে যাবে।
       </p>
+
+      {cams.length > 0 && cams.every((cam) => cam.d1 === 'M' && cam.d2 === 'M' && cam.c1 === 'M' && cam.c2 === 'M' && cam.c3 === 'M') ? (
+        <p className="mb-2 rounded-lg bg-paper-low px-3 py-2 text-xs text-onsurface-variant dark:bg-ink-low dark:text-ink-variant">
+          সব ঘর এখন মিস — ফেব্রিক তৈরি হবে না। উপরে “সব ঘর নিট করুন” চাপুন, বা কয়েকটা ঘরে ট্যাপ করে ∧ বানান।
+        </p>
+      ) : null}
 
       {/* Horizontal scroll stays INSIDE this card — never page-level. */}
       <div className="cam-scroll max-h-[480px] overflow-auto rounded-xl border border-outline dark:border-ink-outline">
@@ -208,14 +227,14 @@ export default function CamMatrix({
           onClick={onAllKnit}
           className="h-11 flex-1 rounded-lg bg-cobalt px-3 text-sm font-semibold text-white hover:bg-cobalt-bright sm:flex-none dark:bg-cobalt-bright dark:hover:bg-cobalt"
         >
-          সব নিট (∧)
+          সব ঘর নিট করুন (∧)
         </button>
         <button
           type="button"
           onClick={onAllMiss}
           className="h-11 flex-1 rounded-lg border border-outline px-3 text-sm font-semibold hover:bg-paper-low sm:flex-none dark:border-ink-outline dark:hover:bg-ink-container"
         >
-          ক্লিয়ার (সব মিস)
+          সব ঘর মিস করুন (—)
         </button>
         <label className="flex min-h-11 w-full cursor-pointer items-center gap-2 text-sm sm:ml-auto sm:w-auto">
           <input
