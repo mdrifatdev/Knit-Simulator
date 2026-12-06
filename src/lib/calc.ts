@@ -71,6 +71,15 @@ export interface CalcInputs {
 }
 
 export interface CalcResults {
+  /**
+   * false when any input was missing, zero, negative or non-finite
+   * (empty feeder list, 0/negative count or stitch length, CPI/WPI 0,
+   * …). Then every numeric output is a finite 0 — never NaN, Infinity
+   * or a negative fake result — and `invalidReason` names the bad input,
+   * so the UI can show a blank/invalid state instead of a number.
+   */
+  valid: boolean
+  invalidReason?: string
   /** Weighted mean stitch length across feeders, mm. */
   avgStitchLengthMm: number
   /** Weighted mean yarn linear density across feeders, tex. */
@@ -113,7 +122,80 @@ export interface CalcResults {
 
 const IN2_PER_M2 = 1550.0 // 39.3701² — square inches in a square metre
 
+/** Blank (invalid) result: every number a finite 0, no NaN/Infinity. */
+function invalidResults(reason: string): CalcResults {
+  return {
+    valid: false,
+    invalidReason: reason,
+    avgStitchLengthMm: 0,
+    avgTex: 0,
+    avgSlTex: 0,
+    cpi: 0,
+    wpi: 0,
+    stitchDensityPerCm2: 0,
+    gsm: 0,
+    coverFactor: 0,
+    yarnPerKgFabric: 0,
+    designAreaM2: 0,
+    designYarnKg: 0,
+    designYarnM: 0,
+    needles: 0,
+    kgPerHour: 0,
+    kgPerShift: 0,
+    feeders: [],
+  }
+}
+
+function positive(n: unknown): n is number {
+  return typeof n === 'number' && Number.isFinite(n) && n > 0
+}
+
 export function calcKnit(inputs: CalcInputs): CalcResults {
+  // Validate first: a zero/negative/NaN input must never leak through as
+  // NaN, Infinity or a negative "result" (e.g. cpi 0 used to give
+  // designAreaM2 = Infinity and designYarnKg = Infinity × 0 = NaN;
+  // count 0 used to give tex = Infinity and GSM = Infinity).
+  if (!Array.isArray(inputs.cams) || inputs.cams.length === 0) {
+    return invalidResults('no feeders')
+  }
+  for (let i = 0; i < inputs.cams.length; i++) {
+    const cam = inputs.cams[i]
+    if (!positive(cam.countValue)) {
+      return invalidResults(`feeder ${i + 1}: invalid yarn count`)
+    }
+    if (!positive(cam.stitchLengthMm)) {
+      return invalidResults(`feeder ${i + 1}: invalid stitch length`)
+    }
+  }
+  const scalarChecks: [string, unknown][] = [
+    ['CPI', inputs.cpi],
+    ['WPI', inputs.wpi],
+    ['machine diameter', inputs.diameterIn],
+    ['gauge', inputs.gauge],
+    ['RPM', inputs.rpm],
+    ['machine feeders', inputs.machineFeeders],
+    ['efficiency', inputs.efficiencyPct],
+    ['shift hours', inputs.shiftHours],
+  ]
+  for (const [name, v] of scalarChecks) {
+    if (!positive(v)) return invalidResults(`invalid ${name}`)
+  }
+  if (
+    typeof inputs.wastagePct !== 'number' ||
+    !Number.isFinite(inputs.wastagePct) ||
+    inputs.wastagePct < 0
+  ) {
+    return invalidResults('invalid wastage')
+  }
+  if (
+    typeof inputs.totalCourses !== 'number' ||
+    !Number.isFinite(inputs.totalCourses) ||
+    inputs.totalCourses < 0 ||
+    !positive(inputs.wales)
+  ) {
+    return invalidResults('invalid design size')
+  }
+
   const F = Math.max(1, inputs.cams.length)
   const share = 1 / F
   const feeders = inputs.cams.map((cam, i) => {
@@ -132,8 +214,9 @@ export function calcKnit(inputs: CalcInputs): CalcResults {
   const avgSlTex =
     feeders.reduce((s, f) => s + f.stitchLengthMm * f.tex, 0) / F
 
-  // [1][2] GSM = CPI × WPI × SL(mm) × tex × 0.001549.
-  // 0.001549 = 1550 / 10⁶: loops/m² (CPI×WPI×1550) × SL/1000 (m) × tex/1000.
+  // [1][2] GSM = CPI × WPI × SL(mm) × tex × 0.00155.
+  // 0.00155 = 1550 / 10⁶: loops/m² (CPI×WPI×1550) × SL/1000 (m) × tex/1000
+  // (ref [2] prints the constant as 0.001549 — same value to 3 decimals).
   const gsm = (inputs.cpi * inputs.wpi * avgSlTex * IN2_PER_M2) / 1_000_000
 
   // Stitch density: loops/cm² = CPI × WPI / 2.54².
@@ -170,6 +253,7 @@ export function calcKnit(inputs: CalcInputs): CalcResults {
   const kgPerShift = kgPerHour * inputs.shiftHours
 
   return {
+    valid: true,
     avgStitchLengthMm,
     avgTex,
     avgSlTex,
@@ -199,8 +283,13 @@ export const CALC_DEFAULTS = {
   wastagePct: 5,
 }
 
-/** CPI/WPI estimates from gauge (ref [4]): WPI ≈ gauge, CPI ≈ 1.3 × WPI. */
+/** CPI/WPI estimates from gauge (ref [4]): WPI ≈ gauge, CPI ≈ 1.3 × WPI.
+ * A non-finite or non-positive gauge has no estimate — returns 0/0
+ * (finite) so callers can treat it as invalid instead of propagating NaN. */
 export function estimateCpiWpi(gauge: number): { cpi: number; wpi: number } {
+  if (typeof gauge !== 'number' || !Number.isFinite(gauge) || gauge <= 0) {
+    return { cpi: 0, wpi: 0 }
+  }
   const wpi = gauge
   return { cpi: Math.round(1.3 * wpi * 10) / 10, wpi }
 }

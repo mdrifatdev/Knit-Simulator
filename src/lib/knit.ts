@@ -63,24 +63,32 @@ export const DEFAULT_YARN: Pick<Cam, 'countValue' | 'countUnit' | 'stitchLengthM
 /**
  * Fill yarn fields on a Cam loaded from an old save / share link that
  * predates per-feeder yarn (v3 batch 1). Keeps existing fields untouched.
+ * Also repairs corrupt values: an action that is not K/T/M becomes K, and
+ * a null / non-object entry becomes a plain default cam (never throws).
  */
-export function normalizeCam(cam: Partial<Cam> & Record<string, unknown>): Cam {
+export function normalizeCam(cam: unknown): Cam {
+  const c =
+    cam !== null && typeof cam === 'object'
+      ? (cam as Partial<Cam> & Record<string, unknown>)
+      : {}
+  const act = (v: unknown): CamAction =>
+    v === 'K' || v === 'T' || v === 'M' ? v : 'K'
   return {
-    d1: (cam.d1 as CamAction) ?? 'K',
-    d2: (cam.d2 as CamAction) ?? 'K',
-    c1: (cam.c1 as CamAction) ?? 'K',
-    c2: (cam.c2 as CamAction) ?? 'K',
-    c3: (cam.c3 as CamAction) ?? 'K',
-    color: typeof cam.color === 'string' ? cam.color : '#3b6fb6',
-    label: typeof cam.label === 'string' ? cam.label : '',
+    d1: act(c.d1),
+    d2: act(c.d2),
+    c1: act(c.c1),
+    c2: act(c.c2),
+    c3: act(c.c3),
+    color: typeof c.color === 'string' ? c.color : '#3b6fb6',
+    label: typeof c.label === 'string' ? c.label : '',
     countValue:
-      typeof cam.countValue === 'number' && cam.countValue > 0
-        ? cam.countValue
+      typeof c.countValue === 'number' && c.countValue > 0
+        ? c.countValue
         : DEFAULT_YARN.countValue,
-    countUnit: cam.countUnit === 'denier' ? 'denier' : 'Ne',
+    countUnit: c.countUnit === 'denier' ? 'denier' : 'Ne',
     stitchLengthMm:
-      typeof cam.stitchLengthMm === 'number' && cam.stitchLengthMm > 0
-        ? cam.stitchLengthMm
+      typeof c.stitchLengthMm === 'number' && c.stitchLengthMm > 0
+        ? c.stitchLengthMm
         : DEFAULT_YARN.stitchLengthMm,
   }
 }
@@ -150,9 +158,13 @@ export function symFor(set: CamSet, v: CamAction, mirror: boolean): string {
   return set.bed === 'dial' && mirror ? SYM_D[v] : SYM[v]
 }
 
-/** Port of repeatWidth(): smallest layout-multiple width whose needle pattern repeats. */
+/** Port of repeatWidth(): smallest layout-multiple width whose needle pattern repeats.
+ * Degenerate case: when the layout string is longer than the model there is
+ * no layout-multiple width to test — the whole model is the repeat (never 0,
+ * which the UI would render as a "0 wale" repeat). */
 export function repeatWidth(model: Needle[], layoutLen: number): number {
   const L = Math.max(1, layoutLen)
+  if (model.length < L) return model.length
   for (let w = L; w <= model.length; w += L) {
     let ok = true
     for (let p = 0; p + w < model.length; p++) {
@@ -241,6 +253,31 @@ export function courseCap(
   return { shown, capped: shown < total }
 }
 
+/** Whole-percent K/T/M shares that always sum to exactly 100 (largest-
+ * remainder rounding). Plain per-value Math.round() can sum to 101 —
+ * e.g. 87.5% K + 12.5% T rounds to 88 + 13 — which the HUD would show
+ * as three bars totalling 101%. Ties break in K, T, M order (stable). */
+export function splitPct(
+  countK: number,
+  countT: number,
+  countM: number,
+): [number, number, number] {
+  const total = countK + countT + countM
+  if (total <= 0) return [0, 0, 0]
+  const exact = [
+    (countK / total) * 100,
+    (countT / total) * 100,
+    (countM / total) * 100,
+  ]
+  const base = exact.map(Math.floor)
+  let rem = 100 - (base[0] + base[1] + base[2])
+  rem = Math.max(0, Math.min(3, rem))
+  const order = [0, 1, 2].sort(
+    (a, b) => exact[b] - base[b] - (exact[a] - base[a]),
+  )
+  for (let i = 0; i < rem; i++) base[order[i % 3]]++
+  return [base[0], base[1], base[2]]
+}
 /** Yarn-path highlight: vermilion in light mode, a lighter red in dark
  * mode so it stays clearly visible on ink #0E1116. */
 export function yarnPathColor(dark: boolean): string {
@@ -272,9 +309,7 @@ export function hudStats(
       })
     })
   })
-  const pctK = totalLoops ? Math.round((countK / totalLoops) * 100) : 0
-  const pctTv = totalLoops ? Math.round((countT / totalLoops) * 100) : 0
-  const pctM = totalLoops ? Math.max(0, 100 - pctK - pctTv) : 0
+  const [pctK, pctTv, pctM] = splitPct(countK, countT, countM)
   let typeText = `Rib (${layout})`
   if (layout === 'B') typeText = 'Interlock (B)'
   else if (layout === 'C') typeText = 'Single Jersey (C)'
