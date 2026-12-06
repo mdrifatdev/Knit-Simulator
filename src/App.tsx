@@ -1,0 +1,676 @@
+import { useEffect, useMemo, useRef, useState } from 'react'
+import MachineSetup from './components/MachineSetup'
+import Hud from './components/Hud'
+import DesignGuide from './components/DesignGuide'
+import CamMatrix from './components/CamMatrix'
+import StitchMap from './components/StitchMap'
+import ThreeFabric from './components/ThreeFabric'
+import type { Cam, CamAction, RenderStyle, ViewMode } from './lib/knit'
+import {
+  NEXT,
+  analyze,
+  buildNeedles,
+  clamp,
+  hudStats,
+  presentSets,
+  repeatWidth,
+} from './lib/knit'
+import type { DesignState, PresetKey } from './lib/presets'
+import { BASE_COLOR, INFO, defaultDesign, presetDesign } from './lib/presets'
+import {
+  loadFromHash,
+  loadFromLocal,
+  parseDesign,
+  saveToLocal,
+  serializeDesign,
+  shareUrl,
+} from './lib/storage'
+
+type CamKey = 'd1' | 'd2' | 'c1' | 'c2' | 'c3'
+
+function initialDesign(): DesignState {
+  return loadFromHash() ?? loadFromLocal() ?? defaultDesign()
+}
+
+function initialDark(): boolean {
+  const saved = localStorage.getItem('knitsim-v3-theme')
+  if (saved) return saved === 'dark'
+  return (
+    typeof window !== 'undefined' &&
+    window.matchMedia?.('(prefers-color-scheme: dark)').matches
+  )
+}
+
+export default function App() {
+  const [design, setDesign] = useState<DesignState>(initialDesign)
+  const [view, setView] = useState<ViewMode>('face')
+  const [renderStyle, setRenderStyle] = useState<RenderStyle>('realistic')
+  const [upto, setUpto] = useState(() => {
+    const d = initialDesign()
+    return d.F * d.rounds
+  })
+  const [zoom, setZoom] = useState(1)
+  const [speed, setSpeed] = useState(260)
+  const [playing, setPlaying] = useState(false)
+  const [dark, setDark] = useState(initialDark)
+  const [toast, setToast] = useState<string | null>(null)
+  const [yarnPathOn, setYarnPathOn] = useState(false)
+  const [yarnFeeder, setYarnFeeder] = useState(0)
+  const fileRef = useRef<HTMLInputElement>(null)
+  const toastTimer = useRef<number | undefined>(undefined)
+
+  const showToast = (msg: string) => {
+    setToast(msg)
+    window.clearTimeout(toastTimer.current)
+    toastTimer.current = window.setTimeout(() => setToast(null), 2200)
+  }
+
+  // --- derived state (ported v2 logic) ---
+  const model = useMemo(
+    () => buildNeedles(design.wales, design.layout, design.cylButt, design.dialButt),
+    [design.wales, design.layout, design.cylButt, design.dialButt],
+  )
+  const total = design.F * design.rounds
+  const stats = useMemo(
+    () => hudStats(design.cams, model, design.layout),
+    [design.cams, model, design.layout],
+  )
+  const warnings = useMemo(() => analyze(design.cams, model), [design.cams, model])
+  const presentKeys = useMemo(
+    () => presentSets(model).map((s) => s.key),
+    [model],
+  )
+  const rw = useMemo(() => repeatWidth(model, design.layout.length), [model, design.layout])
+  const colsForView = useMemo(() => {
+    if (view === 'face') return model.filter((m) => m.cyl)
+    if (view === 'back') return model.filter((m) => m.dial)
+    return model
+  }, [model, view])
+  const repeatWales = rw > 0 ? colsForView.filter((m) => m.p < rw).length : 0
+  const activeFeeder = total > 0 ? (upto - 1) % design.F : 0
+  const yarnStitches = useMemo(() => {
+    if (!yarnPathOn) return 0
+    let courses = 0
+    for (let c = 0; c < Math.min(upto, total); c++) {
+      if (c % design.F === yarnFeeder) courses++
+    }
+    return courses * colsForView.length
+  }, [yarnPathOn, upto, total, design.F, yarnFeeder, colsForView.length])
+
+  // Total changed (preset / feeders / rounds) → show the full fabric again.
+  useEffect(() => {
+    setUpto(total)
+  }, [total])
+
+  // Playback: advance one course per `speed` ms, stop at the end.
+  useEffect(() => {
+    if (!playing) return
+    const t = window.setInterval(() => {
+      setUpto((u) => {
+        if (u >= total) {
+          setPlaying(false)
+          return u
+        }
+        return u + 1
+      })
+    }, speed)
+    return () => window.clearInterval(t)
+  }, [playing, speed, total])
+
+  // Theme: .dark on <html>, persisted.
+  useEffect(() => {
+    document.documentElement.classList.toggle('dark', dark)
+    localStorage.setItem('knitsim-v3-theme', dark ? 'dark' : 'light')
+  }, [dark])
+
+  // Keyboard shortcuts (v2): Space play, 1-3 views, D theme, E export.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement
+      if (target.tagName === 'INPUT' || target.tagName === 'SELECT' || target.tagName === 'TEXTAREA') {
+        return
+      }
+      if (e.code === 'Space') {
+        e.preventDefault()
+        setPlaying((p) => !p)
+      } else if (e.key === '1') setView('face')
+      else if (e.key === '2') setView('back')
+      else if (e.key === '3') setView('map')
+      else if (e.key === 'ArrowLeft') {
+        setPlaying(false)
+        setUpto((u) => clamp(u - 1, 1, total))
+      } else if (e.key === 'ArrowRight') {
+        setPlaying(false)
+        setUpto((u) => clamp(u + 1, 1, total))
+      } else if (e.key === 'd' || e.key === 'D') setDark((d) => !d)
+      else if (e.key === 'e' || e.key === 'E') exportPng()
+      else if (e.key === 'Escape') setPlaying(false)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [total])
+
+  const markCustom = (d: DesignState): DesignState =>
+    d.preset === 'custom' ? d : { ...d, preset: 'custom' as PresetKey }
+
+  const applyPreset = (key: PresetKey) => {
+    if (key === 'custom') {
+      setDesign((d) => ({ ...d, preset: 'custom' }))
+      return
+    }
+    const d = presetDesign(key)
+    setDesign(d)
+    setPlaying(false)
+    showToast(`${INFO[key].t} লোড হয়েছে`)
+  }
+
+  const patchDesign = (patch: Partial<DesignState>, mark = false) => {
+    setDesign((d) => {
+      const next = { ...d, ...patch }
+      return mark ? markCustom(next) : next
+    })
+  }
+
+  const changeFeeders = (n: number) => {
+    const next = clamp(n, 1, 18)
+    setDesign((d) => {
+      const cams = [...d.cams]
+      const last: Cam = cams[cams.length - 1] ?? {
+        d1: 'K', d2: 'K', c1: 'K', c2: 'K', c3: 'K', color: BASE_COLOR, label: '',
+      }
+      while (cams.length < next) {
+        cams.push({ ...last, label: '' })
+      }
+      cams.length = next
+      return markCustom({ ...d, cams, F: next })
+    })
+    setPlaying(false)
+  }
+
+  const cycleCell = (feeder: number, key: CamKey) => {
+    setDesign((d) => {
+      const cams = d.cams.map((cam, i) =>
+        i === feeder ? { ...cam, [key]: NEXT[cam[key] as CamAction] } : cam,
+      )
+      return markCustom({ ...d, cams })
+    })
+  }
+
+  const cycleColumn = (key: CamKey) => {
+    setDesign((d) => {
+      if (d.cams.length === 0) return d
+      const nextVal = NEXT[d.cams[0][key] as CamAction]
+      const cams = d.cams.map((cam) => ({ ...cam, [key]: nextVal }))
+      return markCustom({ ...d, cams })
+    })
+    showToast('কলামের সব ক্যাম বদলে গেছে')
+  }
+
+  const setAll = (v: CamAction) => {
+    setDesign((d) => ({
+      ...markCustom(d),
+      cams: d.cams.map((cam) => ({
+        ...cam,
+        d1: v, d2: v, c1: v, c2: v, c3: v,
+      })),
+    }))
+    showToast(v === 'K' ? 'সব ক্যাম নিট (∧) এ সেট হয়েছে' : 'সব ক্যাম মিস (—) এ সেট হয়েছে')
+  }
+
+  // --- Save / Load / Share / Export / Import (NEW in v3) ---
+  const handleSave = () => {
+    saveToLocal(design)
+    showToast('ডিজাইন সেভ হয়েছে — রিফ্রেশ করলেও থাকবে')
+  }
+
+  const handleShare = async () => {
+    const url = shareUrl(design)
+    try {
+      await navigator.clipboard.writeText(url)
+      showToast('শেয়ার লিংক কপি হয়েছে')
+    } catch {
+      showToast('লিংক কপি হয়নি — ঠিকানা বারে #d= লিংকটি দেখুন')
+      window.location.hash = new URL(url).hash
+    }
+  }
+
+  const handleExportJson = () => {
+    const blob = new Blob([serializeDesign(design)], { type: 'application/json' })
+    const a = document.createElement('a')
+    a.href = URL.createObjectURL(blob)
+    a.download = `knitsim-${design.preset}.knitsim.json`
+    a.click()
+    URL.revokeObjectURL(a.href)
+    showToast('JSON ফাইল ডাউনলোড হয়েছে')
+  }
+
+  const handleImportFile = (file: File) => {
+    file
+      .text()
+      .then((text) => {
+        const d = parseDesign(text)
+        if (!d) {
+          showToast('এই ফাইলটি KnitSim ডিজাইন নয়')
+          return
+        }
+        setDesign(d)
+        setPlaying(false)
+        showToast('ডিজাইন ইমপোর্ট হয়েছে')
+      })
+      .catch(() => showToast('ফাইল পড়া যায়নি'))
+  }
+
+  function exportPng() {
+    const svg = document.getElementById('stitch-svg') as unknown as SVGSVGElement | null
+    if (!svg) {
+      showToast('PNG এক্সপোর্টের জন্য স্টিচ ম্যাপ পাওয়া যায়নি')
+      return
+    }
+    const xml = new XMLSerializer().serializeToString(svg)
+    const url = URL.createObjectURL(new Blob([xml], { type: 'image/svg+xml;charset=utf-8' }))
+    const img = new Image()
+    img.onload = () => {
+      const canvas = document.createElement('canvas')
+      canvas.width = img.width * 2
+      canvas.height = img.height * 2
+      const ctx = canvas.getContext('2d')
+      if (!ctx) return
+      ctx.fillStyle = dark ? '#0b1120' : '#f4f6fb'
+      ctx.fillRect(0, 0, canvas.width, canvas.height)
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height)
+      URL.revokeObjectURL(url)
+      const a = document.createElement('a')
+      a.download = `knitsim-fabric-${design.preset}.png`
+      a.href = canvas.toDataURL('image/png')
+      a.click()
+      showToast('PNG ইমেজ ডাউনলোড সম্পন্ন হয়েছে')
+    }
+    img.onerror = () => {
+      URL.revokeObjectURL(url)
+      showToast('PNG এক্সপোর্ট হয়নি')
+    }
+    img.src = url
+  }
+
+  const startPlay = () => {
+    if (upto >= total) setUpto(1)
+    setPlaying(true)
+  }
+
+  const viewHints: Record<ViewMode, string> = {
+    face: 'সামনের দিক (Cylinder Loops): নিচ থেকে উপরে কোর্স বাড়ছে।',
+    back: 'পেছনের দিক (Dial Loops): ডায়াল সুইয়ের লুপ। ফাঁকা ঘর = মিস।',
+    map: 'সুই-ম্যাপ (CAD Mode): উপরে ডায়াল, নিচে সিলিন্ডার।',
+  }
+
+  return (
+    <div className="min-h-screen">
+      {/* Nav */}
+      <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/90 backdrop-blur dark:border-slate-800 dark:bg-slate-900/90">
+        <div className="mx-auto flex max-w-[1440px] items-center gap-2 px-3 py-2.5">
+          <div className="flex items-center gap-2">
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-violet-600 to-sky-400 text-lg text-white">
+              🧵
+            </span>
+            <div className="leading-tight">
+              <div className="text-base font-bold">KnitSim</div>
+              <div className="text-[11px] text-slate-500 dark:text-slate-400">CAM Simulator</div>
+            </div>
+          </div>
+          <span className="ml-1 rounded-full bg-indigo-100 px-2 py-0.5 text-[11px] font-semibold text-indigo-700 dark:bg-indigo-900 dark:text-indigo-200">
+            v3 · React
+          </span>
+          <div className="flex-1" />
+          <button
+            type="button"
+            onClick={handleSave}
+            title="ডিজাইন এই ব্রাউজারে সেভ করুন"
+            className="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-semibold hover:bg-slate-100 dark:border-slate-600 dark:hover:bg-slate-800"
+          >
+            💾 সেভ
+          </button>
+          <button
+            type="button"
+            onClick={handleShare}
+            title="ডিজাইনের শেয়ার লিংক কপি করুন"
+            className="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-semibold hover:bg-slate-100 dark:border-slate-600 dark:hover:bg-slate-800"
+          >
+            🔗 শেয়ার
+          </button>
+          <button
+            type="button"
+            onClick={handleExportJson}
+            title="ডিজাইন JSON ফাইল হিসেবে ডাউনলোড"
+            className="hidden rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-semibold hover:bg-slate-100 sm:block dark:border-slate-600 dark:hover:bg-slate-800"
+          >
+            ⬇ JSON
+          </button>
+          <button
+            type="button"
+            onClick={() => fileRef.current?.click()}
+            title="আগে এক্সপোর্ট করা JSON ডিজাইন খুলুন"
+            className="hidden rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-semibold hover:bg-slate-100 sm:block dark:border-slate-600 dark:hover:bg-slate-800"
+          >
+            ⬆ খুলুন
+          </button>
+          <input
+            ref={fileRef}
+            type="file"
+            accept=".json,application/json"
+            className="hidden"
+            onChange={(e) => {
+              const f = e.target.files?.[0]
+              if (f) handleImportFile(f)
+              e.target.value = ''
+            }}
+          />
+          <button
+            type="button"
+            onClick={exportPng}
+            title="PNG ইমেজ ডাউনলোড"
+            className="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-semibold hover:bg-slate-100 dark:border-slate-600 dark:hover:bg-slate-800"
+          >
+            🖼 PNG
+          </button>
+          <button
+            type="button"
+            onClick={() => setDark((d) => !d)}
+            title="থিম পরিবর্তন"
+            aria-label="Toggle theme"
+            className="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-semibold hover:bg-slate-100 dark:border-slate-600 dark:hover:bg-slate-800"
+          >
+            {dark ? '☀️' : '🌙'}
+          </button>
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-[1440px] px-3 py-4">
+        {/* Hero */}
+        <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
+          <div>
+            <h1 className="text-2xl font-bold">🧵 নিটিং ক্যাম সিমুলেটর ও ফেব্রিক স্টুডিও</h1>
+            <p className="text-sm text-slate-500 dark:text-slate-400">
+              প্রতিটি ফিডারে ক্যাম সাজান, রিয়েল-টাইমে ফেব্রিকের গঠন ও স্পেসিফিকেশন দেখুন
+            </p>
+          </div>
+          <div className="flex gap-2 text-xs">
+            <span className="rounded-full bg-white px-3 py-1 font-semibold shadow-sm dark:bg-slate-900">
+              রিপিট: {design.F} কোর্স × {repeatWales} ওয়েল
+            </span>
+            <span className="rounded-full bg-white px-3 py-1 font-semibold shadow-sm dark:bg-slate-900">
+              টাইপ: {stats.typeText}
+            </span>
+          </div>
+        </div>
+
+        <div className="grid gap-4 xl:grid-cols-12">
+          {/* Column 1 */}
+          <div className="space-y-4 xl:col-span-3">
+            <MachineSetup
+              design={design}
+              onPreset={applyPreset}
+              onChange={patchDesign}
+              onFeeders={changeFeeders}
+            />
+            <Hud
+              totalCourses={total}
+              wales={design.wales}
+              repeat={`${repeatWales}×${design.F}`}
+              stats={stats}
+              typeText={stats.typeText}
+            />
+            <DesignGuide preset={design.preset} />
+          </div>
+
+          {/* Column 2 */}
+          <div className="xl:col-span-4">
+            <CamMatrix
+              cams={design.cams}
+              mirror={design.mirror}
+              presentKeys={presentKeys}
+              activeFeeder={activeFeeder}
+              onCycleCell={cycleCell}
+              onCycleColumn={cycleColumn}
+              onColor={(i, color) =>
+                setDesign((d) => ({
+                  ...d,
+                  cams: d.cams.map((cam, idx) => (idx === i ? { ...cam, color } : cam)),
+                }))
+              }
+              onAllKnit={() => setAll('K')}
+              onAllMiss={() => setAll('M')}
+              onMirror={(v) => patchDesign({ mirror: v })}
+            />
+          </div>
+
+          {/* Column 3: preview */}
+          <div className="space-y-4 xl:col-span-5">
+            <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+              <h2 className="mb-3 flex items-center gap-2 text-base font-bold">
+                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-indigo-600 text-xs text-white">৩</span>
+                ফেব্রিক স্টুডিও ও সিমুলেশন
+              </h2>
+
+              {/* view tabs */}
+              <div className="mb-3 flex gap-1 rounded-xl bg-slate-100 p-1 dark:bg-slate-800">
+                {(
+                  [
+                    ['face', 'সামনের দিক (Face)'],
+                    ['back', 'পেছনের দিক (Back)'],
+                    ['map', 'সুই-ম্যাপ (CAD)'],
+                  ] as [ViewMode, string][]
+                ).map(([v, label]) => (
+                  <button
+                    key={v}
+                    type="button"
+                    onClick={() => setView(v)}
+                    aria-pressed={view === v}
+                    className={`flex-1 rounded-lg px-2 py-1.5 text-xs font-semibold ${
+                      view === v
+                        ? 'bg-white text-indigo-700 shadow dark:bg-slate-900 dark:text-indigo-300'
+                        : 'text-slate-500 dark:text-slate-400'
+                    }`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+
+              {/* playback */}
+              <div className="mb-2 flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPlaying(false)
+                    setUpto((u) => clamp(u - 1, 1, total))
+                  }}
+                  title="আগের কোর্স (−১)"
+                  className="rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm dark:border-slate-600"
+                >
+                  ⏮
+                </button>
+                <button
+                  type="button"
+                  onClick={() => (playing ? setPlaying(false) : startPlay())}
+                  className="rounded-lg bg-indigo-600 px-4 py-1.5 text-sm font-semibold text-white hover:bg-indigo-700"
+                >
+                  {playing ? '⏸ থামান' : '▶ ধাপে ধাপে'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPlaying(false)
+                    setUpto((u) => clamp(u + 1, 1, total))
+                  }}
+                  title="পরের কোর্স (+১)"
+                  className="rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm dark:border-slate-600"
+                >
+                  ⏭
+                </button>
+                <input
+                  type="range"
+                  min={1}
+                  max={total}
+                  value={upto}
+                  aria-label="কোর্স পর্যন্ত দেখান"
+                  onChange={(e) => {
+                    setPlaying(false)
+                    setUpto(parseInt(e.target.value, 10))
+                  }}
+                  className="min-w-0 flex-1 accent-indigo-600"
+                />
+              </div>
+              <p className="mb-3 text-xs text-slate-500 dark:text-slate-400">
+                <b>
+                  কোর্স {upto}/{total}
+                </b>{' '}
+                · ফিডার {activeFeeder + 1}
+                {design.cams[activeFeeder]?.label
+                  ? ` (${design.cams[activeFeeder].label})`
+                  : ''}
+              </p>
+
+              {/* tools */}
+              <div className="mb-3 flex flex-wrap items-center gap-2 text-xs">
+                <label className="font-semibold text-slate-500">স্টাইল:</label>
+                <select
+                  value={renderStyle}
+                  onChange={(e) => setRenderStyle(e.target.value as RenderStyle)}
+                  className="rounded-lg border border-slate-300 bg-white px-2 py-1.5 dark:border-slate-700 dark:bg-slate-800"
+                >
+                  <option value="realistic">🧶 বাস্তবসম্মত ৩ডি</option>
+                  <option value="cad">📐 টেকনিক্যাল সিএডি</option>
+                  <option value="shadow">✨ শ্যাডো স্টিচ</option>
+                </select>
+                <label className="font-semibold text-slate-500">জুম:</label>
+                <select
+                  value={String(zoom)}
+                  onChange={(e) => setZoom(parseFloat(e.target.value))}
+                  className="rounded-lg border border-slate-300 bg-white px-2 py-1.5 dark:border-slate-700 dark:bg-slate-800"
+                >
+                  <option value="1">১০০% সাধারণ</option>
+                  <option value="1.5">১৫০% বড়</option>
+                  <option value="2">২০০% অনেক বড়</option>
+                </select>
+                <label className="font-semibold text-slate-500">গতি:</label>
+                <select
+                  value={String(speed)}
+                  onChange={(e) => setSpeed(parseInt(e.target.value, 10))}
+                  className="rounded-lg border border-slate-300 bg-white px-2 py-1.5 dark:border-slate-700 dark:bg-slate-800"
+                >
+                  <option value="450">ধীরগতি</option>
+                  <option value="260">স্বাভাবিক</option>
+                  <option value="120">দ্রুত</option>
+                </select>
+              </div>
+
+              {/* yarn path (NEW — explanation view) */}
+              <div className="mb-3 flex flex-wrap items-center gap-2 rounded-xl bg-rose-50 p-2 text-xs dark:bg-rose-950/40">
+                <label className="flex cursor-pointer items-center gap-1.5 font-semibold">
+                  <input
+                    type="checkbox"
+                    checked={yarnPathOn}
+                    onChange={(e) => setYarnPathOn(e.target.checked)}
+                    className="h-4 w-4 accent-rose-600"
+                  />
+                  🧶 সুতার পথ দেখান
+                </label>
+                {yarnPathOn ? (
+                  <>
+                    <label className="font-semibold text-slate-500">ফিডার:</label>
+                    <select
+                      value={yarnFeeder}
+                      onChange={(e) => setYarnFeeder(parseInt(e.target.value, 10))}
+                      className="rounded-lg border border-slate-300 bg-white px-2 py-1 dark:border-slate-700 dark:bg-slate-800"
+                    >
+                      {design.cams.map((_, i) => (
+                        <option key={i} value={i}>
+                          ফিডার {i + 1}
+                        </option>
+                      ))}
+                    </select>
+                    <span className="text-slate-500 dark:text-slate-400">
+                      ফিডার {yarnFeeder + 1} এর সুতা এখন পর্যন্ত {yarnStitches}টি স্টিচে গেছে —
+                      লাল পথটি অনুসরণ করুন।
+                    </span>
+                  </>
+                ) : (
+                  <span className="text-slate-500 dark:text-slate-400">
+                    একটি ফিডারের সুতা কোর্সের পর কোর্স কীভাবে যায়, তা দেখায়।
+                  </span>
+                )}
+              </div>
+
+              <p className="mb-2 text-[11px] text-slate-400">{viewHints[view]}</p>
+
+              <h3 className="mb-2 text-sm font-bold">২ডি স্টিচ ম্যাপ (SVG)</h3>
+              <StitchMap
+                model={model}
+                cams={design.cams}
+                view={view}
+                upto={upto}
+                total={total}
+                zoom={zoom}
+                renderStyle={renderStyle}
+                mirror={design.mirror}
+                repeatWales={repeatWales}
+                feederCount={design.F}
+                dark={dark}
+                yarnPathFeeder={yarnPathOn ? yarnFeeder : null}
+              />
+
+              <h3 className="mb-2 mt-4 text-sm font-bold">৩ডি ফেব্রিক (আসল লুপ)</h3>
+              <ThreeFabric
+                model={model}
+                cams={design.cams}
+                view={view}
+                upto={upto}
+                total={total}
+                renderStyle={renderStyle}
+                dark={dark}
+                yarnPathFeeder={yarnPathOn ? yarnFeeder : null}
+              />
+
+              <ul className="mt-3 space-y-1 text-sm">
+                {warnings.length === 0 ? (
+                  <li className="rounded-lg bg-emerald-50 px-3 py-2 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200">
+                    ✓ কোনো প্রযুক্তিগত ঝুঁকি ধরা পড়েনি। ডিজাইন নিরাপদ।
+                  </li>
+                ) : (
+                  warnings.map((w, i) => (
+                    <li
+                      key={i}
+                      className="rounded-lg bg-amber-50 px-3 py-2 text-amber-800 dark:bg-amber-950 dark:text-amber-200"
+                    >
+                      ⚠ {w}
+                    </li>
+                  ))
+                )}
+              </ul>
+            </section>
+          </div>
+        </div>
+
+        <footer className="mt-6 border-t border-slate-200 pt-3 text-xs text-slate-500 dark:border-slate-800 dark:text-slate-400">
+          <p className="mb-2">
+            <b>⚠ টেক্সটাইল বিজ্ঞপ্তি:</b> এটি ভিজ্যুয়াল ডিজাইন ও স্ট্রাকচার বোঝার সিএডি টুল।
+            সুতার টেনশন, স্ট্রেচ রিকভারি বা বাস্তব GSM ল্যাব ক্যালিব্রেশন সাপেক্ষ।
+          </p>
+          <p>
+            <kbd className="rounded border px-1">Space</kbd> প্লে · <kbd className="rounded border px-1">1-3</kbd> ভিউ ·{' '}
+            <kbd className="rounded border px-1">D</kbd> থিম · <kbd className="rounded border px-1">E</kbd> এক্সপোর্ট ·{' '}
+            <kbd className="rounded border px-1">←</kbd>
+            <kbd className="rounded border px-1">→</kbd> কোর্স
+          </p>
+        </footer>
+      </main>
+
+      {toast ? (
+        <div className="fixed bottom-4 left-1/2 z-50 -translate-x-1/2 rounded-full bg-slate-900 px-4 py-2 text-sm text-white shadow-lg">
+          ✓ {toast}
+        </div>
+      ) : null}
+    </div>
+  )
+}
