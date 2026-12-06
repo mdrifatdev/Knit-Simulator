@@ -3,9 +3,7 @@ import { Canvas, useThree } from '@react-three/fiber'
 import { OrbitControls } from '@react-three/drei'
 import * as THREE from 'three'
 import type { Cam, Needle, RenderStyle, ViewMode } from '../lib/knit'
-import { action } from '../lib/knit'
-
-export const MAX_3D_COURSES = 120
+import { MAX_3D_STITCHES, action, courseCap, yarnPathColor } from '../lib/knit'
 
 interface Props {
   model: Needle[]
@@ -70,6 +68,25 @@ function loopGeometry(
   return new THREE.TubeGeometry(curve, tubular, kind === 'M' ? 0.035 : 0.075, radial, false)
 }
 
+/**
+ * Tuck bar (Batch 3): a distinct horizontal bar across the top of the held
+ * tuck loop, in the same yarn colour. The shallow tuck loop alone reads
+ * too much like a small knit loop — the bar makes tuck unmistakable in 3D,
+ * matching the tuck bar already drawn in the 2D stitch map. Local coords
+ * match loopGeometry('T'): the bar sits at the loop's head (y ≈ 0.30,
+ * z ≈ 0.12), spanning the loop's full width, so it reuses the tuck
+ * instances' positions and colours unchanged.
+ */
+function tuckBarGeometry(tubular: number, radial: number): THREE.TubeGeometry {
+  const pts = [
+    new THREE.Vector3(-0.48, 0.3, 0.12),
+    new THREE.Vector3(0, 0.3, 0.12),
+    new THREE.Vector3(0.48, 0.3, 0.12),
+  ]
+  const curve = new THREE.CatmullRomCurve3(pts)
+  return new THREE.TubeGeometry(curve, tubular, 0.075, radial, false)
+}
+
 function CameraRig({ width, height }: { width: number; height: number }) {
   const camera = useThree((s) => s.camera)
   useEffect(() => {
@@ -100,13 +117,21 @@ export default function ThreeFabric({
     return () => window.removeEventListener('resize', onResize)
   }, [])
 
-  const shown = Math.min(upto, MAX_3D_COURSES, total)
-
   const cols = useMemo(() => {
     if (view === 'face') return model.filter((m) => m.cyl)
     if (view === 'back') return model.filter((m) => m.dial)
     return model
   }, [model, view])
+
+  // Batch 3: no flat course cap — only a stitch budget (see knit.ts).
+  // Instancing makes 3D cheap, so its budget is 4× the 2D SVG one;
+  // even the largest design the UI allows (360 courses × 60 wales)
+  // renders in full in face/back view.
+  const cap = useMemo(
+    () => courseCap(total, Math.max(1, cols.length), MAX_3D_STITCHES),
+    [total, cols.length],
+  )
+  const shown = Math.min(upto, cap.shown, total)
 
   // Per-type instance lists (positions + colours), recomputed when the design changes.
   const items = useMemo(() => {
@@ -123,7 +148,7 @@ export default function ThreeFabric({
       color: string,
       yarn: boolean,
     ) => {
-      const item: LoopItem = { x, y, z, color: yarn ? '#B91C1C' : color, yarn }
+      const item: LoopItem = { x, y, z, color: yarn ? yarnPathColor(dark) : color, yarn }
       if (act === 'K') knit.push(item)
       else if (act === 'T') tuck.push(item)
       else miss.push(item)
@@ -148,7 +173,7 @@ export default function ThreeFabric({
       })
     }
     return { knit, tuck, miss }
-  }, [cols, cams, shown, view, yarnPathFeeder])
+  }, [cols, cams, shown, view, yarnPathFeeder, dark])
 
   // One shared geometry + material per stitch type.
   const meshes = useMemo(() => {
@@ -160,12 +185,16 @@ export default function ThreeFabric({
         : renderStyle === 'shadow'
           ? { roughness: 0.35, metalness: 0.05, flatShading: false }
           : { roughness: 0.55, metalness: 0.05, flatShading: false }
-    const build = (kind: 'K' | 'T' | 'M', list: LoopItem[]): THREE.InstancedMesh | null => {
+    const build = (
+      kind: 'K' | 'T' | 'M',
+      list: LoopItem[],
+      geometry?: THREE.TubeGeometry,
+    ): THREE.InstancedMesh | null => {
       if (list.length === 0) return null
-      const geometry = loopGeometry(kind, tubular, radial)
+      const geo = geometry ?? loopGeometry(kind, tubular, radial)
       const material = new THREE.MeshStandardMaterial(matProps)
       const mesh = new THREE.InstancedMesh(
-        geometry,
+        geo,
         material,
         list.length,
       )
@@ -188,6 +217,8 @@ export default function ThreeFabric({
     const out = [
       build('K', items.knit),
       build('T', items.tuck),
+      // Tuck bar: same instances as the tuck loops, separate bar geometry.
+      build('T', items.tuck, tuckBarGeometry(tubular, radial)),
       build('M', items.miss),
     ].filter((m): m is THREE.InstancedMesh => m !== null)
     return out
@@ -206,14 +237,20 @@ export default function ThreeFabric({
 
   const width = Math.max(1, cols.length)
   const height = Math.max(1, shown * 0.9)
-  const capped = total > MAX_3D_COURSES
+  const capped = cap.capped
 
   return (
-    <div className="three-wrap relative h-[320px] w-full overflow-hidden rounded-xl border border-outline bg-paper sm:h-[380px] lg:h-[420px] dark:border-ink-outline dark:bg-ink">
+    <div
+      id="three-canvas-wrap"
+      className="three-wrap relative h-[320px] w-full overflow-hidden rounded-xl border border-outline bg-paper sm:h-[380px] lg:h-[420px] dark:border-ink-outline dark:bg-ink"
+    >
       <Canvas
         dpr={[1, isMobile ? 1.5 : 2]}
         camera={{ position: [0, 0, 18], fov: 40 }}
-        gl={{ antialias: true, alpha: true }}
+        // preserveDrawingBuffer: the 3D PNG export reads the canvas back
+        // via toDataURL() — without it the buffer is cleared after each
+        // frame and the export comes out blank.
+        gl={{ antialias: true, alpha: true, preserveDrawingBuffer: true }}
       >
         <CameraRig width={width} height={height} />
         <ambientLight intensity={dark ? 0.55 : 0.75} />
@@ -245,7 +282,8 @@ export default function ThreeFabric({
       </p>
       {capped ? (
         <p className="pointer-events-none absolute right-2 top-2 rounded-md bg-black/50 px-2 py-1 text-[11px] text-white">
-          3D-তে প্রথম {MAX_3D_COURSES} কোর্স (মোট {total})
+          3D-তে প্রথম {cap.shown} কোর্স (মোট {total}) — {MAX_3D_STITCHES.toLocaleString('en-US')} স্টিচের
+          বাজেট পেরিয়ে যাওয়ায় ক্যাপ করা হয়েছে
         </p>
       ) : null}
     </div>

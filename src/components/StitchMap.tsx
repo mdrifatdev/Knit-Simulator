@@ -1,8 +1,6 @@
 import { useMemo, useState } from 'react'
 import type { Cam, Needle, RenderStyle, ViewMode } from '../lib/knit'
-import { ACTION_NAME, action } from '../lib/knit'
-
-export const MAX_SVG_COURSES = 120
+import { ACTION_NAME, MAX_SVG_STITCHES, action, courseCap, yarnPathColor } from '../lib/knit'
 
 export interface HoverInfo {
   x: number
@@ -73,7 +71,13 @@ export default function StitchMap({
     return model
   }, [model, view])
 
-  const shown = Math.min(upto, MAX_SVG_COURSES, total)
+  // Batch 3: no flat course cap — only a stitch budget (see knit.ts).
+  // All presets render in full; only genuinely huge designs are capped.
+  const cap = useMemo(
+    () => courseCap(total, Math.max(1, cols.length), MAX_SVG_STITCHES),
+    [total, cols.length],
+  )
+  const shown = Math.min(upto, cap.shown, total)
   const cellW = Math.round(24 * zoom)
   const cellH = Math.round((view === 'map' ? 34 : 24) * zoom)
   const gutter = 36
@@ -318,7 +322,7 @@ export default function StitchMap({
             <polyline
               points={yarnPoints}
               fill="none"
-              stroke="#B91C1C"
+              stroke={yarnPathColor(dark)}
               strokeWidth={2.5}
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -344,9 +348,12 @@ export default function StitchMap({
           📍 {pinned}
         </p>
       ) : null}
-      {total > MAX_SVG_COURSES ? (
+      {cap.capped ? (
         <p className="mt-1 text-[11px] text-onsurface-variant dark:text-ink-variant">
-          2D ম্যাপে প্রথম {MAX_SVG_COURSES} কোর্স দেখানো হচ্ছে (মোট {total} কোর্স)।
+          2D ম্যাপে প্রথম {cap.shown} কোর্স দেখানো হচ্ছে (মোট {total} কোর্স) —
+          ডিজাইনটি অনেক বড় ({total} কোর্স × {cols.length} সুই ={' '}
+          {(total * cols.length).toLocaleString('en-US')} স্টিচ, {MAX_SVG_STITCHES.toLocaleString('en-US')} স্টিচের
+          বাজেট পেরিয়ে গেছে), তাই পারফরম্যান্সের জন্য ক্যাপ করা হয়েছে।
         </p>
       ) : null}
     </div>
