@@ -123,7 +123,7 @@ export default function ThreeFabric({
       color: string,
       yarn: boolean,
     ) => {
-      const item: LoopItem = { x, y, z, color: yarn ? '#f43f5e' : color, yarn }
+      const item: LoopItem = { x, y, z, color: yarn ? '#B91C1C' : color, yarn }
       if (act === 'K') knit.push(item)
       else if (act === 'T') tuck.push(item)
       else miss.push(item)
@@ -209,7 +209,7 @@ export default function ThreeFabric({
   const capped = total > MAX_3D_COURSES
 
   return (
-    <div className="relative h-[420px] w-full overflow-hidden rounded-xl border border-slate-200 bg-slate-50 dark:border-slate-700 dark:bg-slate-950">
+    <div className="relative h-[420px] w-full overflow-hidden rounded-xl border border-outline bg-paper dark:border-ink-outline dark:bg-ink">
       <Canvas
         dpr={[1, isMobile ? 1.5 : 2]}
         camera={{ position: [0, 0, 18], fov: 40 }}
@@ -226,7 +226,7 @@ export default function ThreeFabric({
         <mesh position={[0, 0, -0.3]}>
           <planeGeometry args={[width + 0.6, height + 0.6]} />
           <meshBasicMaterial
-            color={dark ? '#1e293b' : '#e2e8f0'}
+            color={dark ? '#262C38' : '#E7E2D6'}
             transparent
             opacity={0.55}
           />

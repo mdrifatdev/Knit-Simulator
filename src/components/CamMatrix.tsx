@@ -29,16 +29,16 @@ export default function CamMatrix({
   onMirror,
 }: Props) {
   return (
-    <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+    <section className="rounded-2xl border border-outline bg-white p-4 shadow-sm dark:border-ink-outline dark:bg-ink-surface">
       <div className="mb-3 flex items-center justify-between gap-2">
         <h2 className="flex items-center gap-2 text-base font-bold">
-          <span className="flex h-6 w-6 items-center justify-center rounded-full bg-indigo-600 text-xs text-white">২</span>
+          <span className="flex h-6 w-6 items-center justify-center rounded-full bg-cobalt text-white dark:bg-cobalt-bright">২</span>
           ক্যাম অ্যারেঞ্জমেন্ট ম্যাট্রিক্স
         </h2>
-        <span className="text-[11px] text-slate-400">হেডারে ক্লিক করে কলাম পাল্টান</span>
+        <span className="text-[11px] text-onsurface-variant dark:text-ink-variant">হেডারে ক্লিক করে কলাম পাল্টান</span>
       </div>
 
-      <p className="mb-2 text-xs text-slate-500 dark:text-slate-400">
+      <p className="mb-2 text-xs text-onsurface-variant dark:text-ink-variant">
         {mirror ? (
           <>
             <b>∧</b> সিলিন্ডারে নিট · <b>∨</b> ডায়ালে নিট · <b>—</b> মিস · ঘরে ক্লিক করলে ঘুরবে
@@ -50,9 +50,9 @@ export default function CamMatrix({
         )}
       </p>
 
-      <div className="max-h-[480px] overflow-auto rounded-xl border border-slate-200 dark:border-slate-700">
+      <div className="max-h-[480px] overflow-auto rounded-xl border border-outline dark:border-ink-outline">
         <table className="w-full border-collapse text-center text-sm">
-          <thead className="sticky top-0 bg-slate-100 dark:bg-slate-800">
+          <thead className="sticky top-0 bg-paper-low dark:bg-ink-low">
             <tr>
               <th className="px-1 py-2 text-xs">#</th>
               <th className="px-1 py-2 text-left text-xs">সুতা ও কাউন্ট</th>
@@ -62,7 +62,7 @@ export default function CamMatrix({
                     type="button"
                     onClick={() => onCycleColumn(s.key as CamKey)}
                     title={`${s.name} এর সব ক্যাম একসাথে বদলাতে ক্লিক করুন`}
-                    className={`rounded-md px-2 py-1 text-xs font-semibold hover:bg-slate-200 dark:hover:bg-slate-700 ${
+                    className={`rounded-md px-2 py-1 text-xs font-semibold hover:bg-paper-container dark:hover:bg-ink-high ${
                       presentKeys.includes(s.key) ? '' : 'opacity-40'
                     }`}
                   >
@@ -78,11 +78,11 @@ export default function CamMatrix({
                 key={i}
                 className={
                   i === activeFeeder
-                    ? 'bg-indigo-50 dark:bg-indigo-950/50'
-                    : 'odd:bg-white even:bg-slate-50 dark:odd:bg-slate-900 dark:even:bg-slate-800/50'
+                    ? 'bg-cobalt-container/60 dark:bg-cobalt-on-container/40'
+                    : 'odd:bg-white even:bg-paper-low dark:odd:bg-ink-surface dark:even:bg-ink-low/60'
                 }
               >
-                <td className="px-1 py-1 font-semibold text-slate-500">{i + 1}</td>
+                <td className="px-1 py-1 font-semibold text-onsurface-variant dark:text-ink-variant">{i + 1}</td>
                 <td className="px-1 py-1 text-left">
                   <span className="flex items-center gap-1.5">
                     <input
@@ -93,7 +93,7 @@ export default function CamMatrix({
                       className="h-6 w-7 cursor-pointer rounded border-0 bg-transparent p-0"
                     />
                     {cam.label ? (
-                      <span className="truncate text-[11px] text-slate-500 dark:text-slate-400">
+                      <span className="truncate text-[11px] text-onsurface-variant dark:text-ink-variant">
                         {cam.label}
                       </span>
                     ) : null}
@@ -110,10 +110,10 @@ export default function CamMatrix({
                         title={`${s.name} — ${v === 'K' ? 'নিট' : v === 'T' ? 'টাক' : 'মিস'} (ক্লিক করলে ${symFor(s, NEXT[v], mirror)})`}
                         className={`inline-flex h-8 w-8 items-center justify-center rounded-lg border text-base font-bold transition-colors ${
                           v === 'K'
-                            ? 'border-indigo-300 bg-indigo-100 text-indigo-800 dark:border-indigo-700 dark:bg-indigo-900 dark:text-indigo-100'
+                            ? 'border-cobalt/40 bg-cobalt-container text-cobalt-on-container dark:border-cobalt-bright/50 dark:bg-cobalt-on-container dark:text-cobalt-container'
                             : v === 'T'
-                              ? 'border-amber-300 bg-amber-100 text-amber-800 dark:border-amber-700 dark:bg-amber-900 dark:text-amber-100'
-                              : 'border-slate-200 bg-white text-slate-400 dark:border-slate-700 dark:bg-slate-800'
+                              ? 'border-[#d9a441] bg-[#fef3c7] text-[#92400e] dark:border-[#8a6d1b] dark:bg-[#2e230a] dark:text-[#fde68a]'
+                              : 'border-outline bg-white text-onsurface-variant dark:text-ink-variant dark:border-ink-outline dark:bg-ink-container'
                         } ${present ? '' : 'opacity-40'}`}
                       >
                         {symFor(s, v, mirror)}
@@ -131,14 +131,14 @@ export default function CamMatrix({
         <button
           type="button"
           onClick={onAllKnit}
-          className="rounded-lg bg-indigo-600 px-3 py-2 text-sm font-semibold text-white hover:bg-indigo-700"
+          className="rounded-lg bg-cobalt px-3 py-2 text-sm font-semibold text-white hover:bg-cobalt-bright dark:bg-cobalt-bright dark:hover:bg-cobalt"
         >
           সব নিট (∧)
         </button>
         <button
           type="button"
           onClick={onAllMiss}
-          className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold hover:bg-slate-100 dark:border-slate-600 dark:hover:bg-slate-800"
+          className="rounded-lg border border-outline px-3 py-2 text-sm font-semibold hover:bg-paper-low dark:border-ink-outline dark:hover:bg-ink-container"
         >
           ক্লিয়ার (সব মিস)
         </button>
@@ -147,7 +147,7 @@ export default function CamMatrix({
             type="checkbox"
             checked={mirror}
             onChange={(e) => onMirror(e.target.checked)}
-            className="h-4 w-4 accent-indigo-600"
+            className="h-4 w-4 accent-cobalt dark:accent-cobalt-bright"
           />
           ডায়ালে নিট = ∨
         </label>

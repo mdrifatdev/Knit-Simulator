@@ -118,7 +118,7 @@ export default function StitchMap({
 
   return (
     <div className="relative">
-      <div className="max-h-[520px] overflow-auto rounded-xl border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-950">
+      <div className="max-h-[520px] overflow-auto rounded-xl border border-outline bg-white dark:border-ink-outline dark:bg-ink">
         <svg
           id="stitch-svg"
           width={width}
@@ -127,7 +127,7 @@ export default function StitchMap({
           role="img"
           aria-label="স্টিচ ম্যাপ"
           className="block"
-          style={{ background: dark ? '#0b1120' : '#f4f6fb' }}
+          style={{ background: dark ? '#0E1116' : '#F7F5F0' }}
         >
           {/* grid lines */}
           {Array.from({ length: shown + 1 }, (_, r) => (
@@ -137,7 +137,7 @@ export default function StitchMap({
               x2={width}
               y1={r * cellH + 4}
               y2={r * cellH + 4}
-              stroke={dark ? '#1e293b' : '#e2e8f0'}
+              stroke={dark ? '#262C38' : '#E7E2D6'}
               strokeWidth={r % feederCount === 0 ? 1.2 : 0.6}
             />
           ))}
@@ -149,7 +149,7 @@ export default function StitchMap({
               y={(shown - upto) * cellH + 4}
               width={cols.length * cellW}
               height={cellH}
-              fill="#6366f1"
+              fill="#1D4ED8"
               opacity={0.12}
             />
           ) : null}
@@ -162,7 +162,7 @@ export default function StitchMap({
               width={repeatWales * cellW - 2}
               height={feederCount * cellH - 2}
               fill="none"
-              stroke="#6366f1"
+              stroke="#1D4ED8"
               strokeWidth={1.6}
               strokeDasharray="5 4"
             />
@@ -181,7 +181,7 @@ export default function StitchMap({
                   y={y + cellH / 2 + 3}
                   textAnchor="end"
                   fontSize={9}
-                  fill={dark ? '#94a3b8' : '#64748b'}
+                  fill={dark ? '#A7AEC0' : '#4B5563'}
                 >
                   F{feeder + 1}
                 </text>
@@ -211,7 +211,7 @@ export default function StitchMap({
                           y={y + 1}
                           width={cellW - 2}
                           height={cellH - 2}
-                          fill={act === 'M' ? (dark ? '#1e293b' : '#e2e8f0') : 'transparent'}
+                          fill={act === 'M' ? (dark ? '#262C38' : '#E7E2D6') : 'transparent'}
                           opacity={act === 'M' ? 0.5 : 1}
                         />
                         {renderStyle === 'shadow' && act !== 'M' ? (
@@ -256,7 +256,7 @@ export default function StitchMap({
                     dAct ? ACTION_NAME[dAct] : '—'
                   } C:${cAct ? ACTION_NAME[cAct] : '—'}`
                   const cellFill = (a: 'K' | 'T' | 'M' | null) =>
-                    a === 'K' ? cam.color : a === 'T' ? cam.color : dark ? '#1e293b' : '#e2e8f0'
+                    a === 'K' ? cam.color : a === 'T' ? cam.color : dark ? '#262C38' : '#E7E2D6'
                   return (
                     <g
                       key={i}
@@ -287,7 +287,7 @@ export default function StitchMap({
                         y={y + half / 2 + 3}
                         textAnchor="middle"
                         fontSize={8}
-                        fill={dark ? '#e2e8f0' : '#334155'}
+                        fill={dark ? '#E8EAF0' : '#14171C'}
                       >
                         {dAct ? (mirror ? (dAct === 'K' ? '∨' : dAct === 'T' ? '∧' : '—') : dAct === 'K' ? '∧' : dAct === 'T' ? '∨' : '—') : ''}
                       </text>
@@ -296,7 +296,7 @@ export default function StitchMap({
                         y={y + half + half / 2 + 3}
                         textAnchor="middle"
                         fontSize={8}
-                        fill={dark ? '#e2e8f0' : '#334155'}
+                        fill={dark ? '#E8EAF0' : '#14171C'}
                       >
                         {cAct ? (cAct === 'K' ? '∧' : cAct === 'T' ? '∨' : '—') : ''}
                       </text>
@@ -312,7 +312,7 @@ export default function StitchMap({
             <polyline
               points={yarnPoints}
               fill="none"
-              stroke="#f43f5e"
+              stroke="#B91C1C"
               strokeWidth={2.5}
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -327,19 +327,19 @@ export default function StitchMap({
       {/* hover tooltip / pinned stitch detail */}
       {hover ? (
         <div
-          className="pointer-events-none absolute z-10 max-w-[260px] rounded-lg bg-slate-900 px-2.5 py-1.5 text-xs text-white shadow-lg"
+          className="pointer-events-none absolute z-10 max-w-[260px] rounded-lg bg-ink px-2.5 py-1.5 text-xs text-white shadow-lg"
           style={{ left: Math.min(hover.x + 12, 260), top: Math.max(hover.y - 8, 8) }}
         >
           {hover.text}
         </div>
       ) : null}
       {pinned ? (
-        <p className="mt-2 rounded-lg bg-indigo-50 px-2.5 py-1.5 text-xs text-indigo-900 dark:bg-indigo-950 dark:text-indigo-100">
+        <p className="mt-2 rounded-lg bg-cobalt-container px-2.5 py-1.5 text-xs text-cobalt-on-container dark:bg-cobalt-on-container dark:text-cobalt-container">
           📍 {pinned}
         </p>
       ) : null}
       {total > MAX_SVG_COURSES ? (
-        <p className="mt-1 text-[11px] text-slate-400">
+        <p className="mt-1 text-[11px] text-onsurface-variant dark:text-ink-variant">
           2D ম্যাপে প্রথম {MAX_SVG_COURSES} কোর্স দেখানো হচ্ছে (মোট {total} কোর্স)।
         </p>
       ) : null}
