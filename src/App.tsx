@@ -3,9 +3,11 @@ import MachineSetup from './components/MachineSetup'
 import Hud from './components/Hud'
 import DesignGuide from './components/DesignGuide'
 import CamMatrix from './components/CamMatrix'
+import CalculatorPanel from './components/CalculatorPanel'
 import StitchMap from './components/StitchMap'
 import ThreeFabric from './components/ThreeFabric'
 import type { Cam, CamAction, RenderStyle, ViewMode } from './lib/knit'
+import { DEFAULT_YARN } from './lib/knit'
 import {
   NEXT,
   analyze,
@@ -60,6 +62,87 @@ export default function App() {
   const fileRef = useRef<HTMLInputElement>(null)
   const toastTimer = useRef<number | undefined>(undefined)
 
+  // --- Undo / Redo history (Batch 2) -------------------------------------
+  // Snapshots of the whole DesignState. Every design mutation goes through
+  // commitDesign/updateDesign, which pushes the pre-change state onto the
+  // past stack (capped at 50) and clears the redo stack. Undo/redo swap
+  // snapshots, so the design always stays a valid DesignState — Save,
+  // Load, share links and JSON export just read the current state.
+  // Text-field edits (layout/butt) and yarn/color drags coalesce: rapid
+  // consecutive edits within 1.5 s share one history step instead of
+  // flooding the stack one step per keystroke.
+  const MAX_HISTORY = 50
+  const COALESCE_MS = 1500
+  const designRef = useRef<DesignState>(design)
+  const pastRef = useRef<DesignState[]>([])
+  const futureRef = useRef<DesignState[]>([])
+  const lastCommitRef = useRef<{ time: number; coalesced: boolean }>({
+    time: 0,
+    coalesced: false,
+  })
+  const [, setHistoryTick] = useState(0)
+
+  useEffect(() => {
+    designRef.current = design
+  }, [design])
+
+  const commitDesign = (next: DesignState, coalesce = false) => {
+    const now = Date.now()
+    const last = lastCommitRef.current
+    const merge = coalesce && last.coalesced && now - last.time < COALESCE_MS
+    if (!merge) {
+      pastRef.current = [...pastRef.current, designRef.current].slice(-MAX_HISTORY)
+      futureRef.current = []
+    }
+    lastCommitRef.current = { time: now, coalesced: coalesce }
+    designRef.current = next
+    setDesign(next)
+    setHistoryTick((t) => t + 1)
+  }
+
+  const updateDesign = (fn: (d: DesignState) => DesignState, coalesce = false) => {
+    commitDesign(fn(designRef.current), coalesce)
+  }
+
+  const undo = () => {
+    const past = pastRef.current
+    if (past.length === 0) return
+    const prev = past[past.length - 1]
+    pastRef.current = past.slice(0, -1)
+    futureRef.current = [...futureRef.current, designRef.current]
+    lastCommitRef.current = { time: 0, coalesced: false }
+    designRef.current = prev
+    setDesign(prev)
+    setPlaying(false)
+    setHistoryTick((t) => t + 1)
+  }
+
+  const redo = () => {
+    const future = futureRef.current
+    if (future.length === 0) return
+    const next = future[future.length - 1]
+    futureRef.current = future.slice(0, -1)
+    pastRef.current = [...pastRef.current, designRef.current].slice(-MAX_HISTORY)
+    lastCommitRef.current = { time: 0, coalesced: false }
+    designRef.current = next
+    setDesign(next)
+    setPlaying(false)
+    setHistoryTick((t) => t + 1)
+  }
+
+  /** Re-apply the current preset's defaults (custom → the sheet default). */
+  const resetDesign = () => {
+    const key = designRef.current.preset
+    const fresh = key === 'custom' ? defaultDesign() : presetDesign(key)
+    commitDesign(fresh)
+    setPlaying(false)
+    showToast(
+      key === 'custom'
+        ? 'ডিফল্ট ডিজাইনে (শিট) ফেরা হয়েছে'
+        : `${INFO[key].t} — ডিফল্টে ফেরা হয়েছে`,
+    )
+  }
+
   const showToast = (msg: string) => {
     setToast(msg)
     window.clearTimeout(toastTimer.current)
@@ -76,6 +159,11 @@ export default function App() {
     () => hudStats(design.cams, model, design.layout),
     [design.cams, model, design.layout],
   )
+  // Batch 3: name the preset/structure instead of the generic layout text
+  // ("Rib (C)" for a single-jersey layout). A known preset shows its own
+  // title; a custom design falls back to the layout-based text.
+  const typeText =
+    design.preset === 'custom' ? stats.typeText : INFO[design.preset].t
   const warnings = useMemo(() => analyze(design.cams, model), [design.cams, model])
   const presentKeys = useMemo(
     () => presentSets(model).map((s) => s.key),
@@ -134,6 +222,16 @@ export default function App() {
       if (e.code === 'Space') {
         e.preventDefault()
         setPlaying((p) => !p)
+      } else if ((e.ctrlKey || e.metaKey) && (e.key === 'z' || e.key === 'Z')) {
+        // Ctrl/Cmd+Z undo, Ctrl/Cmd+Shift+Z redo. The INPUT/SELECT/
+        // TEXTAREA guard above keeps this out of text fields, so native
+        // in-field undo still works while typing.
+        e.preventDefault()
+        if (e.shiftKey) redo()
+        else undo()
+      } else if ((e.ctrlKey || e.metaKey) && (e.key === 'y' || e.key === 'Y')) {
+        e.preventDefault()
+        redo()
       } else if (e.key === '1') setView('face')
       else if (e.key === '2') setView('back')
       else if (e.key === '3') setView('map')
@@ -157,28 +255,29 @@ export default function App() {
 
   const applyPreset = (key: PresetKey) => {
     if (key === 'custom') {
-      setDesign((d) => ({ ...d, preset: 'custom' }))
+      updateDesign((d) => ({ ...d, preset: 'custom' }))
       return
     }
-    const d = presetDesign(key)
-    setDesign(d)
+    commitDesign(presetDesign(key))
     setPlaying(false)
     showToast(`${INFO[key].t} লোড হয়েছে`)
   }
 
   const patchDesign = (patch: Partial<DesignState>, mark = false) => {
-    setDesign((d) => {
+    // mark=true comes from the layout/butt text fields — coalesce keystrokes.
+    updateDesign((d) => {
       const next = { ...d, ...patch }
       return mark ? markCustom(next) : next
-    })
+    }, mark)
   }
 
   const changeFeeders = (n: number) => {
     const next = clamp(n, 1, 18)
-    setDesign((d) => {
+    updateDesign((d) => {
       const cams = [...d.cams]
       const last: Cam = cams[cams.length - 1] ?? {
         d1: 'K', d2: 'K', c1: 'K', c2: 'K', c3: 'K', color: BASE_COLOR, label: '',
+        ...DEFAULT_YARN,
       }
       while (cams.length < next) {
         cams.push({ ...last, label: '' })
@@ -190,7 +289,7 @@ export default function App() {
   }
 
   const cycleCell = (feeder: number, key: CamKey) => {
-    setDesign((d) => {
+    updateDesign((d) => {
       const cams = d.cams.map((cam, i) =>
         i === feeder ? { ...cam, [key]: NEXT[cam[key] as CamAction] } : cam,
       )
@@ -198,8 +297,21 @@ export default function App() {
     })
   }
 
+  const setFeederYarn = (
+    feeder: number,
+    patch: Partial<Pick<Cam, 'countValue' | 'countUnit' | 'stitchLengthMm'>>,
+  ) => {
+    // Number-field typing fires per keystroke — coalesce into one step.
+    updateDesign((d) => {
+      const cams = d.cams.map((cam, i) =>
+        i === feeder ? { ...cam, ...patch } : cam,
+      )
+      return markCustom({ ...d, cams })
+    }, true)
+  }
+
   const cycleColumn = (key: CamKey) => {
-    setDesign((d) => {
+    updateDesign((d) => {
       if (d.cams.length === 0) return d
       const nextVal = NEXT[d.cams[0][key] as CamAction]
       const cams = d.cams.map((cam) => ({ ...cam, [key]: nextVal }))
@@ -209,7 +321,7 @@ export default function App() {
   }
 
   const setAll = (v: CamAction) => {
-    setDesign((d) => ({
+    updateDesign((d) => ({
       ...markCustom(d),
       cams: d.cams.map((cam) => ({
         ...cam,
@@ -255,11 +367,92 @@ export default function App() {
           showToast('এই ফাইলটি KnitSim ডিজাইন নয়')
           return
         }
-        setDesign(d)
+        commitDesign(d)
         setPlaying(false)
         showToast('ডিজাইন ইমপোর্ট হয়েছে')
       })
       .catch(() => showToast('ফাইল পড়া যায়নি'))
+  }
+
+  /** Shared download helper (Batch 3 exports). */
+  function downloadFile(name: string, blob: Blob) {
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = name
+    a.click()
+    URL.revokeObjectURL(url)
+  }
+
+  /** (Batch 3) SVG export of the 2D stitch map — the live #stitch-svg,
+   * serialized as a standalone .svg file (xmlns added for standalone use). */
+  function exportSvg() {
+    const svg = document.getElementById('stitch-svg') as unknown as SVGSVGElement | null
+    if (!svg) {
+      showToast('SVG এক্সপোর্টের জন্য স্টিচ ম্যাপ পাওয়া যায়নি')
+      return
+    }
+    let xml = new XMLSerializer().serializeToString(svg)
+    if (!xml.includes('xmlns=')) {
+      xml = xml.replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ')
+    }
+    downloadFile(
+      `knitsim-stitchmap-${design.preset}.svg`,
+      new Blob([xml], { type: 'image/svg+xml;charset=utf-8' }),
+    )
+    showToast('SVG ফাইল ডাউনলোড হয়েছে')
+  }
+
+  /** (Batch 3) CSV export of the cam chart: one row per feeder with the
+   * D1/D2/C1/C2/C3 cam actions (K/T/M) plus that feeder's yarn count,
+   * stitch length and colour. UTF-8 BOM so Excel opens Bangla labels. */
+  function exportCsv() {
+    const esc = (v: string) => `"${v.replace(/"/g, '""')}"`
+    const header = [
+      'Feeder', 'Label', 'Colour', 'Count', 'Stitch Length (mm)',
+      'D1', 'D2', 'C1', 'C2', 'C3',
+    ]
+    const rows = design.cams.map((cam, i) => [
+      String(i + 1),
+      cam.label || `Feeder ${i + 1}`,
+      cam.color,
+      `${cam.countValue} ${cam.countUnit}`,
+      String(cam.stitchLengthMm),
+      cam.d1, cam.d2, cam.c1, cam.c2, cam.c3,
+    ])
+    const csv = `\uFEFF${[header, ...rows].map((r) => r.map(esc).join(',')).join('\r\n')}`
+    downloadFile(
+      `knitsim-camchart-${design.preset}.csv`,
+      new Blob([csv], { type: 'text/csv;charset=utf-8' }),
+    )
+    showToast('ক্যাম চার্ট CSV ডাউনলোড হয়েছে')
+  }
+
+  /** (Batch 3) PNG export of the 3D view. The R3F canvas runs with
+   * preserveDrawingBuffer, so its pixels survive until toDataURL() reads
+   * them — no blank image. Composited onto the theme background first
+   * (the WebGL canvas itself is transparent). */
+  function export3DPng() {
+    const glCanvas = document.querySelector(
+      '#three-canvas-wrap canvas',
+    ) as HTMLCanvasElement | null
+    if (!glCanvas || glCanvas.width === 0) {
+      showToast('৩ডি PNG এক্সপোর্টের জন্য ৩ডি ভিউ পাওয়া যায়নি')
+      return
+    }
+    const canvas = document.createElement('canvas')
+    canvas.width = glCanvas.width
+    canvas.height = glCanvas.height
+    const ctx = canvas.getContext('2d')
+    if (!ctx) return
+    ctx.fillStyle = dark ? '#0E1116' : '#F7F5F0'
+    ctx.fillRect(0, 0, canvas.width, canvas.height)
+    ctx.drawImage(glCanvas, 0, 0)
+    const a = document.createElement('a')
+    a.download = `knitsim-3d-${design.preset}.png`
+    a.href = canvas.toDataURL('image/png')
+    a.click()
+    showToast('৩ডি PNG ডাউনলোড হয়েছে')
   }
 
   function exportPng() {
@@ -425,7 +618,7 @@ export default function App() {
               রিপিট: {design.F} কোর্স × {repeatWales} ওয়েল
             </span>
             <span className="rounded-full bg-white px-3 py-1 font-semibold shadow-sm dark:bg-ink-surface">
-              টাইপ: {stats.typeText}
+              টাইপ: {typeText}
             </span>
           </div>
         </div>
@@ -444,8 +637,9 @@ export default function App() {
               wales={design.wales}
               repeat={`${repeatWales}×${design.F}`}
               stats={stats}
-              typeText={stats.typeText}
+              typeText={typeText}
             />
+            <CalculatorPanel design={design} totalCourses={total} />
             <DesignGuide preset={design.preset} />
           </div>
 
@@ -459,14 +653,21 @@ export default function App() {
               onCycleCell={cycleCell}
               onCycleColumn={cycleColumn}
               onColor={(i, color) =>
-                setDesign((d) => ({
+                // Colour-picker drags fire continuously — coalesce.
+                updateDesign((d) => ({
                   ...d,
                   cams: d.cams.map((cam, idx) => (idx === i ? { ...cam, color } : cam)),
-                }))
+                }), true)
               }
+              onYarn={setFeederYarn}
               onAllKnit={() => setAll('K')}
               onAllMiss={() => setAll('M')}
               onMirror={(v) => patchDesign({ mirror: v })}
+              canUndo={pastRef.current.length > 0}
+              canRedo={futureRef.current.length > 0}
+              onUndo={undo}
+              onRedo={redo}
+              onReset={resetDesign}
             />
           </div>
 
@@ -660,6 +861,35 @@ export default function App() {
                 yarnPathFeeder={yarnPathOn ? yarnFeeder : null}
               />
 
+              {/* Batch 3 exports: 3D PNG + stitch-map SVG + cam-chart CSV.
+                  The header 🖼 PNG button still exports the 2D map as PNG. */}
+              <div className="mt-3 flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={export3DPng}
+                  title="৩ডি ভিউয়ের PNG ডাউনলোড"
+                  className="flex h-10 min-w-10 items-center justify-center gap-1 rounded-lg border border-outline px-3 text-xs font-semibold hover:bg-paper-low dark:border-ink-outline dark:hover:bg-ink-container"
+                >
+                  🖼 ৩ডি PNG
+                </button>
+                <button
+                  type="button"
+                  onClick={exportSvg}
+                  title="স্টিচ ম্যাপের SVG ফাইল ডাউনলোড"
+                  className="flex h-10 min-w-10 items-center justify-center gap-1 rounded-lg border border-outline px-3 text-xs font-semibold hover:bg-paper-low dark:border-ink-outline dark:hover:bg-ink-container"
+                >
+                  ⎙ SVG ডাউনলোড
+                </button>
+                <button
+                  type="button"
+                  onClick={exportCsv}
+                  title="ক্যাম চার্টের CSV ফাইল ডাউনলোড"
+                  className="flex h-10 min-w-10 items-center justify-center gap-1 rounded-lg border border-outline px-3 text-xs font-semibold hover:bg-paper-low dark:border-ink-outline dark:hover:bg-ink-container"
+                >
+                  ▦ CSV (ক্যাম চার্ট)
+                </button>
+              </div>
+
               <ul className="mt-3 space-y-1 text-sm">
                 {warnings.length === 0 ? (
                   <li className="rounded-lg bg-paper-low px-3 py-2 text-[#166534] dark:bg-ink-low dark:text-[#86efac]">
@@ -689,6 +919,7 @@ export default function App() {
           <p className="hidden md:block">
             <kbd className="rounded border px-1">Space</kbd> প্লে · <kbd className="rounded border px-1">1-3</kbd> ভিউ ·{' '}
             <kbd className="rounded border px-1">D</kbd> থিম · <kbd className="rounded border px-1">E</kbd> এক্সপোর্ট ·{' '}
+            <kbd className="rounded border px-1">Ctrl+Z</kbd> আনডু · <kbd className="rounded border px-1">Ctrl+Y</kbd> রিডু ·{' '}
             <kbd className="rounded border px-1">←</kbd>
             <kbd className="rounded border px-1">→</kbd> কোর্স
           </p>
