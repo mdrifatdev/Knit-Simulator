@@ -1,4 +1,24 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import {
+  AlertIcon,
+  CheckIcon,
+  DownloadIcon,
+  FileCodeIcon,
+  ImageIcon,
+  KnitLoopIcon,
+  MoonIcon,
+  MoreIcon,
+  PauseIcon,
+  PlayIcon,
+  RouteIcon,
+  SaveIcon,
+  ShareIcon,
+  SkipBackIcon,
+  SkipForwardIcon,
+  SunIcon,
+  TableIcon,
+  UploadIcon,
+} from './components/icons'
 import MachineSetup from './components/MachineSetup'
 import Hud from './components/Hud'
 import DesignGuide from './components/DesignGuide'
@@ -139,7 +159,7 @@ export default function App() {
     showToast(
       key === 'custom'
         ? 'ডিফল্ট ডিজাইনে (শিট) ফেরা হয়েছে'
-        : `${INFO[key].t} — ডিফল্টে ফেরা হয়েছে`,
+        : `${(INFO[key] ?? INFO.custom).t} — ডিফল্টে ফেরা হয়েছে`,
     )
   }
 
@@ -162,8 +182,11 @@ export default function App() {
   // Batch 3: name the preset/structure instead of the generic layout text
   // ("Rib (C)" for a single-jersey layout). A known preset shows its own
   // title; a custom design falls back to the layout-based text.
+  // Defensive: an unknown preset key (e.g. from an old share link) must
+  // never crash the UI — fall back to the custom/sheet guide entry.
+  const presetInfo = INFO[design.preset] ?? INFO.custom
   const typeText =
-    design.preset === 'custom' ? stats.typeText : INFO[design.preset].t
+    design.preset === 'custom' ? stats.typeText : presetInfo.t
   const warnings = useMemo(() => analyze(design.cams, model), [design.cams, model])
   const presentKeys = useMemo(
     () => presentSets(model).map((s) => s.key),
@@ -260,7 +283,7 @@ export default function App() {
     }
     commitDesign(presetDesign(key))
     setPlaying(false)
-    showToast(`${INFO[key].t} লোড হয়েছে`)
+    showToast(`${(INFO[key] ?? INFO.custom).t} লোড হয়েছে`)
   }
 
   const patchDesign = (patch: Partial<DesignState>, mark = false) => {
@@ -500,12 +523,12 @@ export default function App() {
 
   return (
     <div className="min-h-screen">
-      {/* Nav — mobile: icon-only actions (40px targets) + ⋯ menu for the rest */}
+      {/* Nav — mobile: icon-only actions (40px targets) + overflow menu for the rest */}
       <header className="sticky top-0 z-20 border-b border-outline bg-white/95 backdrop-blur dark:border-ink-outline dark:bg-ink-surface/95">
         <div className="mx-auto flex max-w-[1440px] min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 px-3 py-2">
           <div className="flex min-w-0 items-center gap-2">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-cobalt to-cobalt-bright dark:from-cobalt-bright dark:to-cobalt-soft text-lg text-white">
-              🧵
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-cobalt to-cobalt-bright text-white dark:from-cobalt-bright dark:to-cobalt-soft">
+              <KnitLoopIcon size={22} />
             </span>
             <div className="min-w-0 leading-tight">
               <div className="truncate text-base font-bold">KnitSim</div>
@@ -523,7 +546,7 @@ export default function App() {
             aria-label="সেভ করুন"
             className="flex h-10 min-w-10 items-center justify-center gap-1 rounded-lg border border-outline px-2.5 text-xs font-semibold hover:bg-paper-low dark:border-ink-outline dark:hover:bg-ink-container"
           >
-            💾 <span className="hidden md:inline">সেভ</span>
+            <SaveIcon size={17} /> <span className="hidden md:inline">সেভ</span>
           </button>
           <button
             type="button"
@@ -532,7 +555,7 @@ export default function App() {
             aria-label="শেয়ার করুন"
             className="flex h-10 min-w-10 items-center justify-center gap-1 rounded-lg border border-outline px-2.5 text-xs font-semibold hover:bg-paper-low dark:border-ink-outline dark:hover:bg-ink-container"
           >
-            🔗 <span className="hidden md:inline">শেয়ার</span>
+            <ShareIcon size={17} /> <span className="hidden md:inline">শেয়ার</span>
           </button>
           <button
             type="button"
@@ -541,7 +564,7 @@ export default function App() {
             aria-label="PNG ডাউনলোড"
             className="flex h-10 min-w-10 items-center justify-center gap-1 rounded-lg border border-outline px-2.5 text-xs font-semibold hover:bg-paper-low dark:border-ink-outline dark:hover:bg-ink-container"
           >
-            🖼 <span className="hidden md:inline">PNG</span>
+            <ImageIcon size={17} /> <span className="hidden md:inline">PNG</span>
           </button>
           <button
             type="button"
@@ -550,7 +573,7 @@ export default function App() {
             aria-label="থিম পরিবর্তন"
             className="flex h-10 min-w-10 items-center justify-center rounded-lg border border-outline px-2.5 text-sm font-semibold hover:bg-paper-low dark:border-ink-outline dark:hover:bg-ink-container"
           >
-            {dark ? '☀️' : '🌙'}
+            {dark ? <SunIcon size={18} /> : <MoonIcon size={18} />}
           </button>
           {/* Overflow menu: JSON export / open — reachable on every width */}
           <div className="relative">
@@ -569,7 +592,7 @@ export default function App() {
               aria-expanded={menuOpen}
               className="flex h-10 min-w-10 items-center justify-center rounded-lg border border-outline px-2.5 text-sm font-bold hover:bg-paper-low dark:border-ink-outline dark:hover:bg-ink-container"
             >
-              ⋯
+              <MoreIcon size={18} />
             </button>
             {menuOpen ? (
               <div className="absolute right-0 top-11 z-30 w-56 rounded-xl border border-outline bg-white p-1.5 shadow-lg dark:border-ink-outline dark:bg-ink-surface">
@@ -578,14 +601,14 @@ export default function App() {
                   onClick={() => { setMenuOpen(false); handleExportJson() }}
                   className="block w-full rounded-lg px-3 py-2.5 text-left text-sm font-semibold hover:bg-paper-low dark:hover:bg-ink-container"
                 >
-                  ⬇ JSON ডাউনলোড
+                  <DownloadIcon size={16} className="mr-2 inline-block align-[-3px]" />JSON ডাউনলোড
                 </button>
                 <button
                   type="button"
                   onClick={() => { setMenuOpen(false); fileRef.current?.click() }}
                   className="block w-full rounded-lg px-3 py-2.5 text-left text-sm font-semibold hover:bg-paper-low dark:hover:bg-ink-container"
                 >
-                  ⬆ JSON ডিজাইন খুলুন
+                  <UploadIcon size={16} className="mr-2 inline-block align-[-3px]" />JSON ডিজাইন খুলুন
                 </button>
               </div>
             ) : null}
@@ -604,20 +627,20 @@ export default function App() {
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-[1440px] min-w-0 px-3 py-3 sm:py-4">
+      <main className="mx-auto w-full max-w-[1440px] min-w-0 px-3 py-4 sm:px-4 sm:py-6">
         {/* Hero */}
         <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
           <div className="min-w-0">
-            <h1 className="text-xl font-bold leading-snug sm:text-2xl">🧵 নিটিং ক্যাম সিমুলেটর ও ফেব্রিক স্টুডিও</h1>
+            <h1 className="text-xl font-bold leading-snug tracking-tight sm:text-2xl">নিটিং ক্যাম সিমুলেটর ও ফেব্রিক স্টুডিও</h1>
             <p className="text-sm text-onsurface-variant dark:text-ink-variant">
               প্রতিটি ফিডারে ক্যাম সাজান, রিয়েল-টাইমে ফেব্রিকের গঠন ও স্পেসিফিকেশন দেখুন
             </p>
           </div>
           <div className="flex flex-wrap gap-2 text-xs">
-            <span className="rounded-full bg-white px-3 py-1 font-semibold shadow-sm dark:bg-ink-surface">
+            <span className="rounded-full border border-outline bg-white px-3 py-1.5 font-semibold shadow-sm dark:border-ink-outline dark:bg-ink-surface">
               রিপিট: {design.F} কোর্স × {repeatWales} ওয়েল
             </span>
-            <span className="rounded-full bg-white px-3 py-1 font-semibold shadow-sm dark:bg-ink-surface">
+            <span className="rounded-full border border-outline bg-white px-3 py-1.5 font-semibold shadow-sm dark:border-ink-outline dark:bg-ink-surface">
               টাইপ: {typeText}
             </span>
           </div>
@@ -674,8 +697,8 @@ export default function App() {
           {/* Column 3: preview */}
           <div className="min-w-0 space-y-4 xl:col-span-5">
             <section className="rounded-2xl border border-outline bg-white p-3 shadow-sm sm:p-4 dark:border-ink-outline dark:bg-ink-surface">
-              <h2 className="mb-3 flex items-center gap-2 text-base font-bold">
-                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-cobalt text-white dark:bg-cobalt-bright">৩</span>
+              <h2 className="mb-3 flex items-center gap-2 text-base font-bold tracking-tight">
+                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-cobalt text-xs text-white dark:bg-cobalt-bright">৩</span>
                 ফেব্রিক স্টুডিও ও সিমুলেশন
               </h2>
 
@@ -716,14 +739,22 @@ export default function App() {
                   aria-label="আগের কোর্স"
                   className="flex h-11 w-11 items-center justify-center rounded-lg border border-outline text-sm dark:border-ink-outline"
                 >
-                  ⏮
+                  <SkipBackIcon size={18} />
                 </button>
                 <button
                   type="button"
                   onClick={() => (playing ? setPlaying(false) : startPlay())}
-                  className="h-11 rounded-lg bg-vermilion px-4 text-sm font-semibold text-white hover:bg-[#9f1b1b]"
+                  className="flex h-11 items-center gap-1.5 rounded-lg bg-vermilion px-4 text-sm font-semibold text-white hover:bg-[#9f1b1b]"
                 >
-                  {playing ? '⏸ থামান' : '▶ ধাপে ধাপে'}
+                  {playing ? (
+                    <>
+                      <PauseIcon size={15} /> থামান
+                    </>
+                  ) : (
+                    <>
+                      <PlayIcon size={15} /> ধাপে ধাপে
+                    </>
+                  )}
                 </button>
                 <button
                   type="button"
@@ -735,7 +766,7 @@ export default function App() {
                   aria-label="পরের কোর্স"
                   className="flex h-11 w-11 items-center justify-center rounded-lg border border-outline text-sm dark:border-ink-outline"
                 >
-                  ⏭
+                  <SkipForwardIcon size={18} />
                 </button>
                 <input
                   type="range"
@@ -768,9 +799,9 @@ export default function App() {
                   onChange={(e) => setRenderStyle(e.target.value as RenderStyle)}
                   className="max-w-full rounded-lg border border-outline bg-white px-2 py-2.5 text-xs dark:border-ink-outline dark:bg-ink-container"
                 >
-                  <option value="realistic">🧶 বাস্তবসম্মত ৩ডি</option>
-                  <option value="cad">📐 টেকনিক্যাল সিএডি</option>
-                  <option value="shadow">✨ শ্যাডো স্টিচ</option>
+                  <option value="realistic">বাস্তবসম্মত ৩ডি</option>
+                  <option value="cad">টেকনিক্যাল সিএডি</option>
+                  <option value="shadow">শ্যাডো স্টিচ</option>
                 </select>
                 <label className="font-semibold text-onsurface-variant dark:text-ink-variant">জুম:</label>
                 <select
@@ -803,7 +834,7 @@ export default function App() {
                     onChange={(e) => setYarnPathOn(e.target.checked)}
                     className="h-5 w-5 shrink-0 accent-vermilion"
                   />
-                  🧶 সুতার পথ দেখান
+                  <RouteIcon size={16} className="shrink-0" /> সুতার পথ দেখান
                 </label>
                 {yarnPathOn ? (
                   <>
@@ -862,7 +893,7 @@ export default function App() {
               />
 
               {/* Batch 3 exports: 3D PNG + stitch-map SVG + cam-chart CSV.
-                  The header 🖼 PNG button still exports the 2D map as PNG. */}
+                  The header PNG button still exports the 2D map as PNG. */}
               <div className="mt-3 flex flex-wrap gap-2">
                 <button
                   type="button"
@@ -870,7 +901,7 @@ export default function App() {
                   title="৩ডি ভিউয়ের PNG ডাউনলোড"
                   className="flex h-10 min-w-10 items-center justify-center gap-1 rounded-lg border border-outline px-3 text-xs font-semibold hover:bg-paper-low dark:border-ink-outline dark:hover:bg-ink-container"
                 >
-                  🖼 ৩ডি PNG
+                  <ImageIcon size={16} /> ৩ডি PNG
                 </button>
                 <button
                   type="button"
@@ -878,7 +909,7 @@ export default function App() {
                   title="স্টিচ ম্যাপের SVG ফাইল ডাউনলোড"
                   className="flex h-10 min-w-10 items-center justify-center gap-1 rounded-lg border border-outline px-3 text-xs font-semibold hover:bg-paper-low dark:border-ink-outline dark:hover:bg-ink-container"
                 >
-                  ⎙ SVG ডাউনলোড
+                  <FileCodeIcon size={16} /> SVG ডাউনলোড
                 </button>
                 <button
                   type="button"
@@ -886,22 +917,24 @@ export default function App() {
                   title="ক্যাম চার্টের CSV ফাইল ডাউনলোড"
                   className="flex h-10 min-w-10 items-center justify-center gap-1 rounded-lg border border-outline px-3 text-xs font-semibold hover:bg-paper-low dark:border-ink-outline dark:hover:bg-ink-container"
                 >
-                  ▦ CSV (ক্যাম চার্ট)
+                  <TableIcon size={16} /> CSV (ক্যাম চার্ট)
                 </button>
               </div>
 
               <ul className="mt-3 space-y-1 text-sm">
                 {warnings.length === 0 ? (
-                  <li className="rounded-lg bg-paper-low px-3 py-2 text-[#166534] dark:bg-ink-low dark:text-[#86efac]">
-                    ✓ কোনো প্রযুক্তিগত ঝুঁকি ধরা পড়েনি। ডিজাইন নিরাপদ।
+                  <li className="flex items-start gap-2 rounded-lg bg-paper-low px-3 py-2 text-[#166534] dark:bg-ink-low dark:text-[#86efac]">
+                    <CheckIcon size={16} className="mt-0.5 shrink-0" />
+                    <span>কোনো প্রযুক্তিগত ঝুঁকি ধরা পড়েনি। ডিজাইন নিরাপদ।</span>
                   </li>
                 ) : (
                   warnings.map((w, i) => (
                     <li
                       key={i}
-                      className="rounded-lg bg-paper-low px-3 py-2 text-[#92400e] dark:bg-ink-low dark:text-[#fcd34d]"
+                      className="flex items-start gap-2 rounded-lg bg-paper-low px-3 py-2 text-[#92400e] dark:bg-ink-low dark:text-[#fcd34d]"
                     >
-                      ⚠ {w}
+                      <AlertIcon size={16} className="mt-0.5 shrink-0" />
+                      <span>{w}</span>
                     </li>
                   ))
                 )}
@@ -912,24 +945,29 @@ export default function App() {
 
         <footer className="mt-6 border-t border-outline pt-3 text-xs text-onsurface-variant dark:border-ink-outline dark:text-ink-variant">
           <p className="mb-2">
-            <b>⚠ টেক্সটাইল বিজ্ঞপ্তি:</b> এটি ভিজ্যুয়াল ডিজাইন ও স্ট্রাকচার বোঝার সিএডি টুল।
+            <AlertIcon size={14} className="mr-1 inline-block align-[-2px]" />
+            <b>টেক্সটাইল বিজ্ঞপ্তি:</b> এটি ভিজ্যুয়াল ডিজাইন ও স্ট্রাকচার বোঝার সিএডি টুল।
             সুতার টেনশন, স্ট্রেচ রিকভারি বা বাস্তব GSM ল্যাব ক্যালিব্রেশন সাপেক্ষ।
           </p>
           {/* Keyboard shortcuts are desktop-only — hidden on touch/small screens. */}
           <p className="hidden md:block">
-            <kbd className="rounded border px-1">Space</kbd> প্লে · <kbd className="rounded border px-1">1-3</kbd> ভিউ ·{' '}
-            <kbd className="rounded border px-1">D</kbd> থিম · <kbd className="rounded border px-1">E</kbd> এক্সপোর্ট ·{' '}
-            <kbd className="rounded border px-1">Ctrl+Z</kbd> আনডু · <kbd className="rounded border px-1">Ctrl+Y</kbd> রিডু ·{' '}
-            <kbd className="rounded border px-1">←</kbd>
-            <kbd className="rounded border px-1">→</kbd> কোর্স
+            <kbd className="rounded border border-outline bg-paper-low px-1.5 py-0.5 dark:border-ink-outline dark:bg-ink-container">Space</kbd> প্লে · <kbd className="rounded border border-outline bg-paper-low px-1.5 py-0.5 dark:border-ink-outline dark:bg-ink-container">1-3</kbd> ভিউ ·{' '}
+            <kbd className="rounded border border-outline bg-paper-low px-1.5 py-0.5 dark:border-ink-outline dark:bg-ink-container">D</kbd> থিম · <kbd className="rounded border border-outline bg-paper-low px-1.5 py-0.5 dark:border-ink-outline dark:bg-ink-container">E</kbd> এক্সপোর্ট ·{' '}
+            <kbd className="rounded border border-outline bg-paper-low px-1.5 py-0.5 dark:border-ink-outline dark:bg-ink-container">Ctrl+Z</kbd> আনডু · <kbd className="rounded border border-outline bg-paper-low px-1.5 py-0.5 dark:border-ink-outline dark:bg-ink-container">Ctrl+Y</kbd> রিডু ·{' '}
+            <kbd className="rounded border border-outline bg-paper-low px-1.5 py-0.5 dark:border-ink-outline dark:bg-ink-container">←</kbd>
+            <kbd className="rounded border border-outline bg-paper-low px-1.5 py-0.5 dark:border-ink-outline dark:bg-ink-container">→</kbd> কোর্স
           </p>
           <p className="md:hidden">মোবাইলে: ৩ডি ঘোরাতে ড্র্যাগ করুন, জুম করতে পিঞ্চ করুন।</p>
         </footer>
       </main>
 
       {toast ? (
-        <div className="fixed bottom-4 left-1/2 z-50 w-[calc(100%-2rem)] max-w-md -translate-x-1/2 rounded-full bg-ink px-4 py-2.5 text-center text-sm text-white shadow-lg">
-          ✓ {toast}
+        <div
+          role="status"
+          className="fixed bottom-6 left-1/2 z-50 flex w-[calc(100%-2rem)] max-w-md -translate-x-1/2 items-center justify-center gap-2 rounded-xl border border-ink-high bg-ink px-4 py-3 text-sm font-medium text-white shadow-xl"
+        >
+          <CheckIcon size={16} className="shrink-0 text-[#86efac]" />
+          <span>{toast}</span>
         </div>
       ) : null}
     </div>

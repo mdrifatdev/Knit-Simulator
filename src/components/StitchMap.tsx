@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { PinIcon } from './icons'
 import type { Cam, Needle, RenderStyle, ViewMode } from '../lib/knit'
 import { ACTION_NAME, MAX_SVG_STITCHES, action, courseCap, yarnPathColor } from '../lib/knit'
 
@@ -344,8 +345,9 @@ export default function StitchMap({
         </div>
       ) : null}
       {pinned ? (
-        <p className="mt-2 rounded-lg bg-cobalt-container px-2.5 py-1.5 text-xs text-cobalt-on-container dark:bg-cobalt-on-container dark:text-cobalt-container">
-          📍 {pinned}
+        <p className="mt-2 flex items-start gap-1.5 rounded-lg bg-cobalt-container px-2.5 py-1.5 text-xs font-medium text-cobalt-on-container dark:bg-cobalt-on-container dark:text-cobalt-container">
+          <PinIcon size={14} className="mt-0.5 shrink-0" />
+          <span>{pinned}</span>
         </p>
       ) : null}
       {cap.capped ? (
