@@ -116,6 +116,10 @@ export default function StitchMap({
     setHover({ x: e.clientX - rect.left, y: e.clientY - rect.top, text })
   }
 
+  // Tap (touch) support: mouse hover never fires on a phone, so a tap
+  // pins the same stitch detail that a click shows on desktop.
+  const onTap = (text: string) => setPinned(text)
+
   return (
     <div className="relative">
       <div className="max-h-[520px] overflow-auto rounded-xl border border-outline bg-white dark:border-ink-outline dark:bg-ink">
@@ -204,6 +208,7 @@ export default function StitchMap({
                         onMouseMove={(e) => onEnter(e, text)}
                         onMouseLeave={() => setHover(null)}
                         onClick={() => setPinned(text)}
+                        onTouchStart={() => onTap(text)}
                         className="cursor-pointer"
                       >
                         <rect
@@ -264,6 +269,7 @@ export default function StitchMap({
                       onMouseMove={(e) => onEnter(e, text)}
                       onMouseLeave={() => setHover(null)}
                       onClick={() => setPinned(text)}
+                      onTouchStart={() => onTap(text)}
                       className="cursor-pointer"
                     >
                       <rect
@@ -327,7 +333,7 @@ export default function StitchMap({
       {/* hover tooltip / pinned stitch detail */}
       {hover ? (
         <div
-          className="pointer-events-none absolute z-10 max-w-[260px] rounded-lg bg-ink px-2.5 py-1.5 text-xs text-white shadow-lg"
+          className="pointer-events-none absolute z-10 max-w-[calc(100%-16px)] rounded-lg bg-ink px-2.5 py-1.5 text-xs text-white shadow-lg"
           style={{ left: Math.min(hover.x + 12, 260), top: Math.max(hover.y - 8, 8) }}
         >
           {hover.text}

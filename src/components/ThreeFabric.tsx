@@ -209,7 +209,7 @@ export default function ThreeFabric({
   const capped = total > MAX_3D_COURSES
 
   return (
-    <div className="relative h-[420px] w-full overflow-hidden rounded-xl border border-outline bg-paper dark:border-ink-outline dark:bg-ink">
+    <div className="three-wrap relative h-[320px] w-full overflow-hidden rounded-xl border border-outline bg-paper sm:h-[380px] lg:h-[420px] dark:border-ink-outline dark:bg-ink">
       <Canvas
         dpr={[1, isMobile ? 1.5 : 2]}
         camera={{ position: [0, 0, 18], fov: 40 }}
@@ -236,9 +236,12 @@ export default function ThreeFabric({
         ))}
         <OrbitControls makeDefault enableDamping={false} minDistance={5} maxDistance={60} />
       </Canvas>
-      <p className="pointer-events-none absolute bottom-2 left-2 rounded-md bg-black/50 px-2 py-1 text-[11px] text-white">
-        ঘোরাতে ড্র্যাগ করুন · জুম করতে স্ক্রল / পিঞ্চ করুন
-        {isMobile ? ' · মোবাইল: লো-পলি মোড' : ''}
+      <p className="pointer-events-none absolute bottom-2 left-2 max-w-[calc(100%-1rem)] rounded-md bg-black/50 px-2 py-1 text-[11px] text-white">
+        <span className="sm:hidden">ড্র্যাগ করে ঘোরান · পিঞ্চ করে জুম করুন{isMobile ? ' · লো-পলি মোড' : ''}</span>
+        <span className="hidden sm:inline">
+          ঘোরাতে ড্র্যাগ করুন · জুম করতে স্ক্রল / পিঞ্চ করুন
+          {isMobile ? ' · মোবাইল: লো-পলি মোড' : ''}
+        </span>
       </p>
       {capped ? (
         <p className="pointer-events-none absolute right-2 top-2 rounded-md bg-black/50 px-2 py-1 text-[11px] text-white">

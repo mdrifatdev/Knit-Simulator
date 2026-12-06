@@ -21,24 +21,24 @@ function Stepper({
   onPlus: () => void
 }) {
   return (
-    <div className="flex-1">
-      <label className="mb-1 block text-xs font-semibold text-onsurface-variant dark:text-ink-variant">
+    <div className="min-w-0 flex-1">
+      <label className="mb-1 block truncate text-xs font-semibold text-onsurface-variant dark:text-ink-variant">
         {label}
       </label>
       <div className="flex items-center justify-between rounded-lg border border-outline bg-white px-1 py-1 dark:border-ink-outline dark:bg-ink-container">
         <button
           type="button"
           onClick={onMinus}
-          className="h-7 w-7 rounded-md text-lg leading-none hover:bg-paper-low dark:hover:bg-ink-high"
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md text-lg leading-none hover:bg-paper-low sm:h-9 sm:w-9 dark:hover:bg-ink-high"
           aria-label={`${label} কমান`}
         >
           −
         </button>
-        <span className="text-sm font-bold">{value}</span>
+        <span className="min-w-0 text-sm font-bold">{value}</span>
         <button
           type="button"
           onClick={onPlus}
-          className="h-7 w-7 rounded-md text-lg leading-none hover:bg-paper-low dark:hover:bg-ink-high"
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md text-lg leading-none hover:bg-paper-low sm:h-9 sm:w-9 dark:hover:bg-ink-high"
           aria-label={`${label} বাড়ান`}
         >
           +
@@ -50,7 +50,7 @@ function Stepper({
 
 export default function MachineSetup({ design, onPreset, onChange, onFeeders }: Props) {
   return (
-    <section className="rounded-2xl border border-outline bg-white p-4 shadow-sm dark:border-ink-outline dark:bg-ink-surface">
+    <section className="rounded-2xl border border-outline bg-white p-3 shadow-sm sm:p-4 dark:border-ink-outline dark:bg-ink-surface">
       <h2 className="mb-3 flex items-center gap-2 text-base font-bold">
         <span className="flex h-6 w-6 items-center justify-center rounded-full bg-cobalt text-white dark:bg-cobalt-bright">১</span>
         মেশিন সেটআপ
@@ -62,7 +62,7 @@ export default function MachineSetup({ design, onPreset, onChange, onFeeders }: 
       <select
         value={design.preset}
         onChange={(e) => onPreset(e.target.value as PresetKey)}
-        className="mb-3 w-full rounded-lg border border-outline bg-white px-2 py-2 text-sm dark:border-ink-outline dark:bg-ink-container"
+        className="mb-3 h-11 w-full rounded-lg border border-outline bg-white px-2 text-sm dark:border-ink-outline dark:bg-ink-container"
       >
         {(Object.keys(PRESET_LABELS) as PresetKey[]).map((k) => (
           <option key={k} value={k}>
@@ -93,8 +93,8 @@ export default function MachineSetup({ design, onPreset, onChange, onFeeders }: 
       </div>
 
       <div className="flex gap-2">
-        <div className="flex-1">
-          <label className="mb-1 block text-xs font-semibold text-onsurface-variant dark:text-ink-variant">
+        <div className="min-w-0 flex-1">
+          <label className="mb-1 block truncate text-xs font-semibold text-onsurface-variant dark:text-ink-variant">
             সুই বিন্যাস
           </label>
           <input
@@ -103,11 +103,11 @@ export default function MachineSetup({ design, onPreset, onChange, onFeeders }: 
             onChange={(e) =>
               onChange({ layout: sanitize(e.target.value, 'CDB', 'CD') }, true)
             }
-            className="w-full rounded-lg border border-outline bg-white px-2 py-2 text-sm uppercase dark:border-ink-outline dark:bg-ink-container"
+            className="h-11 w-full min-w-0 rounded-lg border border-outline bg-white px-2 text-sm uppercase dark:border-ink-outline dark:bg-ink-container"
           />
         </div>
-        <div className="flex-1">
-          <label className="mb-1 block text-xs font-semibold text-onsurface-variant dark:text-ink-variant">
+        <div className="min-w-0 flex-1">
+          <label className="mb-1 block truncate text-xs font-semibold text-onsurface-variant dark:text-ink-variant">
             সিলি. বাট
           </label>
           <input
@@ -117,11 +117,11 @@ export default function MachineSetup({ design, onPreset, onChange, onFeeders }: 
             onChange={(e) =>
               onChange({ cylButt: sanitize(e.target.value, '123', '1') }, true)
             }
-            className="w-full rounded-lg border border-outline bg-white px-2 py-2 text-sm dark:border-ink-outline dark:bg-ink-container"
+            className="h-11 w-full min-w-0 rounded-lg border border-outline bg-white px-2 text-sm dark:border-ink-outline dark:bg-ink-container"
           />
         </div>
-        <div className="flex-1">
-          <label className="mb-1 block text-xs font-semibold text-onsurface-variant dark:text-ink-variant">
+        <div className="min-w-0 flex-1">
+          <label className="mb-1 block truncate text-xs font-semibold text-onsurface-variant dark:text-ink-variant">
             ডায়াল বাট
           </label>
           <input
@@ -131,7 +131,7 @@ export default function MachineSetup({ design, onPreset, onChange, onFeeders }: 
             onChange={(e) =>
               onChange({ dialButt: sanitize(e.target.value, '12', '1') }, true)
             }
-            className="w-full rounded-lg border border-outline bg-white px-2 py-2 text-sm dark:border-ink-outline dark:bg-ink-container"
+            className="h-11 w-full min-w-0 rounded-lg border border-outline bg-white px-2 text-sm dark:border-ink-outline dark:bg-ink-container"
           />
         </div>
       </div>
