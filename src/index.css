@@ -3,7 +3,45 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  --font-sans: "Hind Siliguri", "Inter", ui-sans-serif, system-ui, sans-serif;
+  /* TexCalc Editorial Ink — font: Sora (Latin/digits) + Hind Siliguri (Bangla) */
+  --font-sans: "Sora", "Hind Siliguri", ui-sans-serif, system-ui, sans-serif;
+
+  /* Paper (light) surfaces */
+  --color-paper: #f7f5f0;
+  --color-paper-low: #f0ede6;
+  --color-paper-container: #e7e2d6;
+  --color-paper-high: #dcd5c6;
+  --color-paper-highest: #c9c0ad;
+
+  /* Ink (dark) surfaces */
+  --color-ink: #0e1116;
+  --color-ink-surface: #161a21;
+  --color-ink-lowest: #0a0d12;
+  --color-ink-low: #12161d;
+  --color-ink-container: #1c212b;
+  --color-ink-high: #262c38;
+  --color-ink-highest: #313947;
+  --color-ink-text: #e8eaf0;
+  --color-ink-variant: #a7aec0;
+  --color-ink-outline: #2e3542;
+  --color-ink-outline-variant: #232936;
+
+  /* On-surface (light) */
+  --color-onsurface: #14171c;
+  --color-onsurface-variant: #4b5563;
+  --color-outline: #d9d4c7;
+
+  /* Cobalt primary */
+  --color-cobalt: #1d4ed8;
+  --color-cobalt-bright: #2563eb;
+  --color-cobalt-soft: #93c5fd;
+  --color-cobalt-container: #dbeafe;
+  --color-cobalt-on-container: #1e3a8a;
+
+  /* Vermilion CTA (single most important action only) */
+  --color-vermilion: #b91c1c;
+  --color-vermilion-soft: #fecaca;
+  --color-vermilion-dark: #450a0a;
 }
 
 html {
@@ -11,7 +49,7 @@ html {
 }
 
 body {
-  @apply bg-slate-100 text-slate-900 dark:bg-[#080b17] dark:text-slate-100;
+  @apply bg-paper text-onsurface dark:bg-ink dark:text-ink-text;
 }
 
 /* Yarn-path dash animation in the SVG stitch map */

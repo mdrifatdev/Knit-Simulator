@@ -4,16 +4,16 @@ import { INFO } from '../lib/presets'
 export default function DesignGuide({ preset }: { preset: PresetKey }) {
   const info = INFO[preset]
   return (
-    <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+    <section className="rounded-2xl border border-outline bg-white p-4 shadow-sm dark:border-ink-outline dark:bg-ink-surface">
       <h2 className="mb-2 flex items-center gap-2 text-base font-bold">
-        <span className="flex h-6 w-6 items-center justify-center rounded-full bg-slate-200 text-xs dark:bg-slate-700">
+        <span className="flex h-6 w-6 items-center justify-center rounded-full bg-paper-container text-xs dark:bg-ink-high">
           ℹ
         </span>
         ডিজাইন গাইড
       </h2>
       <details open>
         <summary className="cursor-pointer text-sm font-semibold">{info.t}</summary>
-        <div className="mt-2 space-y-2 text-sm text-slate-600 dark:text-slate-300">
+        <div className="mt-2 space-y-2 text-sm text-onsurface-variant dark:text-ink-variant">
           <p>
             <b>কী:</b> {info.what}
           </p>
@@ -29,7 +29,7 @@ export default function DesignGuide({ preset }: { preset: PresetKey }) {
             </p>
           ) : null}
           {info.note ? (
-            <p className="rounded-lg bg-amber-50 p-2 text-xs text-amber-800 dark:bg-amber-900/30 dark:text-amber-200">
+            <p className="rounded-lg bg-paper-low p-2 text-xs text-[#92400e] dark:bg-ink-low dark:text-[#fcd34d]">
               {info.note}
             </p>
           ) : null}

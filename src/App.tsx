@@ -276,7 +276,7 @@ export default function App() {
       canvas.height = img.height * 2
       const ctx = canvas.getContext('2d')
       if (!ctx) return
-      ctx.fillStyle = dark ? '#0b1120' : '#f4f6fb'
+      ctx.fillStyle = dark ? '#0E1116' : '#F7F5F0'
       ctx.fillRect(0, 0, canvas.width, canvas.height)
       ctx.drawImage(img, 0, 0, canvas.width, canvas.height)
       URL.revokeObjectURL(url)
@@ -307,18 +307,18 @@ export default function App() {
   return (
     <div className="min-h-screen">
       {/* Nav */}
-      <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/90 backdrop-blur dark:border-slate-800 dark:bg-slate-900/90">
+      <header className="sticky top-0 z-20 border-b border-outline bg-white/90 backdrop-blur dark:border-ink-outline dark:bg-ink-surface/90">
         <div className="mx-auto flex max-w-[1440px] items-center gap-2 px-3 py-2.5">
           <div className="flex items-center gap-2">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-violet-600 to-sky-400 text-lg text-white">
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-cobalt to-cobalt-bright dark:from-cobalt-bright dark:to-cobalt-soft text-lg text-white">
               🧵
             </span>
             <div className="leading-tight">
               <div className="text-base font-bold">KnitSim</div>
-              <div className="text-[11px] text-slate-500 dark:text-slate-400">CAM Simulator</div>
+              <div className="text-[11px] text-onsurface-variant dark:text-ink-variant">CAM Simulator</div>
             </div>
           </div>
-          <span className="ml-1 rounded-full bg-indigo-100 px-2 py-0.5 text-[11px] font-semibold text-indigo-700 dark:bg-indigo-900 dark:text-indigo-200">
+          <span className="ml-1 rounded-full bg-cobalt-container px-2 py-0.5 text-[11px] font-semibold text-cobalt-on-container dark:bg-cobalt-on-container dark:text-cobalt-container">
             v3 · React
           </span>
           <div className="flex-1" />
@@ -326,7 +326,7 @@ export default function App() {
             type="button"
             onClick={handleSave}
             title="ডিজাইন এই ব্রাউজারে সেভ করুন"
-            className="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-semibold hover:bg-slate-100 dark:border-slate-600 dark:hover:bg-slate-800"
+            className="rounded-lg border border-outline px-2.5 py-1.5 text-xs font-semibold hover:bg-paper-low dark:border-ink-outline dark:hover:bg-ink-container"
           >
             💾 সেভ
           </button>
@@ -334,7 +334,7 @@ export default function App() {
             type="button"
             onClick={handleShare}
             title="ডিজাইনের শেয়ার লিংক কপি করুন"
-            className="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-semibold hover:bg-slate-100 dark:border-slate-600 dark:hover:bg-slate-800"
+            className="rounded-lg border border-outline px-2.5 py-1.5 text-xs font-semibold hover:bg-paper-low dark:border-ink-outline dark:hover:bg-ink-container"
           >
             🔗 শেয়ার
           </button>
@@ -342,7 +342,7 @@ export default function App() {
             type="button"
             onClick={handleExportJson}
             title="ডিজাইন JSON ফাইল হিসেবে ডাউনলোড"
-            className="hidden rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-semibold hover:bg-slate-100 sm:block dark:border-slate-600 dark:hover:bg-slate-800"
+            className="hidden rounded-lg border border-outline px-2.5 py-1.5 text-xs font-semibold hover:bg-paper-low sm:block dark:border-ink-outline dark:hover:bg-ink-container"
           >
             ⬇ JSON
           </button>
@@ -350,7 +350,7 @@ export default function App() {
             type="button"
             onClick={() => fileRef.current?.click()}
             title="আগে এক্সপোর্ট করা JSON ডিজাইন খুলুন"
-            className="hidden rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-semibold hover:bg-slate-100 sm:block dark:border-slate-600 dark:hover:bg-slate-800"
+            className="hidden rounded-lg border border-outline px-2.5 py-1.5 text-xs font-semibold hover:bg-paper-low sm:block dark:border-ink-outline dark:hover:bg-ink-container"
           >
             ⬆ খুলুন
           </button>
@@ -369,7 +369,7 @@ export default function App() {
             type="button"
             onClick={exportPng}
             title="PNG ইমেজ ডাউনলোড"
-            className="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-semibold hover:bg-slate-100 dark:border-slate-600 dark:hover:bg-slate-800"
+            className="rounded-lg border border-outline px-2.5 py-1.5 text-xs font-semibold hover:bg-paper-low dark:border-ink-outline dark:hover:bg-ink-container"
           >
             🖼 PNG
           </button>
@@ -378,7 +378,7 @@ export default function App() {
             onClick={() => setDark((d) => !d)}
             title="থিম পরিবর্তন"
             aria-label="Toggle theme"
-            className="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-semibold hover:bg-slate-100 dark:border-slate-600 dark:hover:bg-slate-800"
+            className="rounded-lg border border-outline px-2.5 py-1.5 text-xs font-semibold hover:bg-paper-low dark:border-ink-outline dark:hover:bg-ink-container"
           >
             {dark ? '☀️' : '🌙'}
           </button>
@@ -390,15 +390,15 @@ export default function App() {
         <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
           <div>
             <h1 className="text-2xl font-bold">🧵 নিটিং ক্যাম সিমুলেটর ও ফেব্রিক স্টুডিও</h1>
-            <p className="text-sm text-slate-500 dark:text-slate-400">
+            <p className="text-sm text-onsurface-variant dark:text-ink-variant">
               প্রতিটি ফিডারে ক্যাম সাজান, রিয়েল-টাইমে ফেব্রিকের গঠন ও স্পেসিফিকেশন দেখুন
             </p>
           </div>
           <div className="flex gap-2 text-xs">
-            <span className="rounded-full bg-white px-3 py-1 font-semibold shadow-sm dark:bg-slate-900">
+            <span className="rounded-full bg-white px-3 py-1 font-semibold shadow-sm dark:bg-ink-surface">
               রিপিট: {design.F} কোর্স × {repeatWales} ওয়েল
             </span>
-            <span className="rounded-full bg-white px-3 py-1 font-semibold shadow-sm dark:bg-slate-900">
+            <span className="rounded-full bg-white px-3 py-1 font-semibold shadow-sm dark:bg-ink-surface">
               টাইপ: {stats.typeText}
             </span>
           </div>
@@ -446,14 +446,14 @@ export default function App() {
 
           {/* Column 3: preview */}
           <div className="space-y-4 xl:col-span-5">
-            <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+            <section className="rounded-2xl border border-outline bg-white p-4 shadow-sm dark:border-ink-outline dark:bg-ink-surface">
               <h2 className="mb-3 flex items-center gap-2 text-base font-bold">
-                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-indigo-600 text-xs text-white">৩</span>
+                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-cobalt text-white dark:bg-cobalt-bright">৩</span>
                 ফেব্রিক স্টুডিও ও সিমুলেশন
               </h2>
 
               {/* view tabs */}
-              <div className="mb-3 flex gap-1 rounded-xl bg-slate-100 p-1 dark:bg-slate-800">
+              <div className="mb-3 flex gap-1 rounded-xl bg-paper-low p-1 dark:bg-ink-low">
                 {(
                   [
                     ['face', 'সামনের দিক (Face)'],
@@ -468,8 +468,8 @@ export default function App() {
                     aria-pressed={view === v}
                     className={`flex-1 rounded-lg px-2 py-1.5 text-xs font-semibold ${
                       view === v
-                        ? 'bg-white text-indigo-700 shadow dark:bg-slate-900 dark:text-indigo-300'
-                        : 'text-slate-500 dark:text-slate-400'
+                        ? 'bg-white text-cobalt shadow dark:bg-ink-surface dark:text-cobalt-soft'
+                        : 'text-onsurface-variant dark:text-ink-variant'
                     }`}
                   >
                     {label}
@@ -486,14 +486,14 @@ export default function App() {
                     setUpto((u) => clamp(u - 1, 1, total))
                   }}
                   title="আগের কোর্স (−১)"
-                  className="rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm dark:border-slate-600"
+                  className="rounded-lg border border-outline px-2.5 py-1.5 text-sm dark:border-ink-outline"
                 >
                   ⏮
                 </button>
                 <button
                   type="button"
                   onClick={() => (playing ? setPlaying(false) : startPlay())}
-                  className="rounded-lg bg-indigo-600 px-4 py-1.5 text-sm font-semibold text-white hover:bg-indigo-700"
+                  className="rounded-lg bg-vermilion px-4 py-1.5 text-sm font-semibold text-white hover:bg-[#9f1b1b]"
                 >
                   {playing ? '⏸ থামান' : '▶ ধাপে ধাপে'}
                 </button>
@@ -504,7 +504,7 @@ export default function App() {
                     setUpto((u) => clamp(u + 1, 1, total))
                   }}
                   title="পরের কোর্স (+১)"
-                  className="rounded-lg border border-slate-300 px-2.5 py-1.5 text-sm dark:border-slate-600"
+                  className="rounded-lg border border-outline px-2.5 py-1.5 text-sm dark:border-ink-outline"
                 >
                   ⏭
                 </button>
@@ -518,10 +518,10 @@ export default function App() {
                     setPlaying(false)
                     setUpto(parseInt(e.target.value, 10))
                   }}
-                  className="min-w-0 flex-1 accent-indigo-600"
+                  className="min-w-0 flex-1 accent-cobalt dark:accent-cobalt-bright"
                 />
               </div>
-              <p className="mb-3 text-xs text-slate-500 dark:text-slate-400">
+              <p className="mb-3 text-xs text-onsurface-variant dark:text-ink-variant">
                 <b>
                   কোর্স {upto}/{total}
                 </b>{' '}
@@ -533,31 +533,31 @@ export default function App() {
 
               {/* tools */}
               <div className="mb-3 flex flex-wrap items-center gap-2 text-xs">
-                <label className="font-semibold text-slate-500">স্টাইল:</label>
+                <label className="font-semibold text-onsurface-variant dark:text-ink-variant">স্টাইল:</label>
                 <select
                   value={renderStyle}
                   onChange={(e) => setRenderStyle(e.target.value as RenderStyle)}
-                  className="rounded-lg border border-slate-300 bg-white px-2 py-1.5 dark:border-slate-700 dark:bg-slate-800"
+                  className="rounded-lg border border-outline bg-white px-2 py-1.5 dark:border-ink-outline dark:bg-ink-container"
                 >
                   <option value="realistic">🧶 বাস্তবসম্মত ৩ডি</option>
                   <option value="cad">📐 টেকনিক্যাল সিএডি</option>
                   <option value="shadow">✨ শ্যাডো স্টিচ</option>
                 </select>
-                <label className="font-semibold text-slate-500">জুম:</label>
+                <label className="font-semibold text-onsurface-variant dark:text-ink-variant">জুম:</label>
                 <select
                   value={String(zoom)}
                   onChange={(e) => setZoom(parseFloat(e.target.value))}
-                  className="rounded-lg border border-slate-300 bg-white px-2 py-1.5 dark:border-slate-700 dark:bg-slate-800"
+                  className="rounded-lg border border-outline bg-white px-2 py-1.5 dark:border-ink-outline dark:bg-ink-container"
                 >
                   <option value="1">১০০% সাধারণ</option>
                   <option value="1.5">১৫০% বড়</option>
                   <option value="2">২০০% অনেক বড়</option>
                 </select>
-                <label className="font-semibold text-slate-500">গতি:</label>
+                <label className="font-semibold text-onsurface-variant dark:text-ink-variant">গতি:</label>
                 <select
                   value={String(speed)}
                   onChange={(e) => setSpeed(parseInt(e.target.value, 10))}
-                  className="rounded-lg border border-slate-300 bg-white px-2 py-1.5 dark:border-slate-700 dark:bg-slate-800"
+                  className="rounded-lg border border-outline bg-white px-2 py-1.5 dark:border-ink-outline dark:bg-ink-container"
                 >
                   <option value="450">ধীরগতি</option>
                   <option value="260">স্বাভাবিক</option>
@@ -566,23 +566,23 @@ export default function App() {
               </div>
 
               {/* yarn path (NEW — explanation view) */}
-              <div className="mb-3 flex flex-wrap items-center gap-2 rounded-xl bg-rose-50 p-2 text-xs dark:bg-rose-950/40">
+              <div className="mb-3 flex flex-wrap items-center gap-2 rounded-xl bg-vermilion-soft/60 p-2 text-xs dark:bg-vermilion-dark/40">
                 <label className="flex cursor-pointer items-center gap-1.5 font-semibold">
                   <input
                     type="checkbox"
                     checked={yarnPathOn}
                     onChange={(e) => setYarnPathOn(e.target.checked)}
-                    className="h-4 w-4 accent-rose-600"
+                    className="h-4 w-4 accent-vermilion"
                   />
                   🧶 সুতার পথ দেখান
                 </label>
                 {yarnPathOn ? (
                   <>
-                    <label className="font-semibold text-slate-500">ফিডার:</label>
+                    <label className="font-semibold text-onsurface-variant dark:text-ink-variant">ফিডার:</label>
                     <select
                       value={yarnFeeder}
                       onChange={(e) => setYarnFeeder(parseInt(e.target.value, 10))}
-                      className="rounded-lg border border-slate-300 bg-white px-2 py-1 dark:border-slate-700 dark:bg-slate-800"
+                      className="rounded-lg border border-outline bg-white px-2 py-1 dark:border-ink-outline dark:bg-ink-container"
                     >
                       {design.cams.map((_, i) => (
                         <option key={i} value={i}>
@@ -590,19 +590,19 @@ export default function App() {
                         </option>
                       ))}
                     </select>
-                    <span className="text-slate-500 dark:text-slate-400">
+                    <span className="text-onsurface-variant dark:text-ink-variant">
                       ফিডার {yarnFeeder + 1} এর সুতা এখন পর্যন্ত {yarnStitches}টি স্টিচে গেছে —
                       লাল পথটি অনুসরণ করুন।
                     </span>
                   </>
                 ) : (
-                  <span className="text-slate-500 dark:text-slate-400">
+                  <span className="text-onsurface-variant dark:text-ink-variant">
                     একটি ফিডারের সুতা কোর্সের পর কোর্স কীভাবে যায়, তা দেখায়।
                   </span>
                 )}
               </div>
 
-              <p className="mb-2 text-[11px] text-slate-400">{viewHints[view]}</p>
+              <p className="mb-2 text-[11px] text-onsurface-variant dark:text-ink-variant">{viewHints[view]}</p>
 
               <h3 className="mb-2 text-sm font-bold">২ডি স্টিচ ম্যাপ (SVG)</h3>
               <StitchMap
@@ -634,14 +634,14 @@ export default function App() {
 
               <ul className="mt-3 space-y-1 text-sm">
                 {warnings.length === 0 ? (
-                  <li className="rounded-lg bg-emerald-50 px-3 py-2 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200">
+                  <li className="rounded-lg bg-paper-low px-3 py-2 text-[#166534] dark:bg-ink-low dark:text-[#86efac]">
                     ✓ কোনো প্রযুক্তিগত ঝুঁকি ধরা পড়েনি। ডিজাইন নিরাপদ।
                   </li>
                 ) : (
                   warnings.map((w, i) => (
                     <li
                       key={i}
-                      className="rounded-lg bg-amber-50 px-3 py-2 text-amber-800 dark:bg-amber-950 dark:text-amber-200"
+                      className="rounded-lg bg-paper-low px-3 py-2 text-[#92400e] dark:bg-ink-low dark:text-[#fcd34d]"
                     >
                       ⚠ {w}
                     </li>
@@ -652,7 +652,7 @@ export default function App() {
           </div>
         </div>
 
-        <footer className="mt-6 border-t border-slate-200 pt-3 text-xs text-slate-500 dark:border-slate-800 dark:text-slate-400">
+        <footer className="mt-6 border-t border-outline pt-3 text-xs text-onsurface-variant dark:border-ink-outline dark:text-ink-variant">
           <p className="mb-2">
             <b>⚠ টেক্সটাইল বিজ্ঞপ্তি:</b> এটি ভিজ্যুয়াল ডিজাইন ও স্ট্রাকচার বোঝার সিএডি টুল।
             সুতার টেনশন, স্ট্রেচ রিকভারি বা বাস্তব GSM ল্যাব ক্যালিব্রেশন সাপেক্ষ।
@@ -667,7 +667,7 @@ export default function App() {
       </main>
 
       {toast ? (
-        <div className="fixed bottom-4 left-1/2 z-50 -translate-x-1/2 rounded-full bg-slate-900 px-4 py-2 text-sm text-white shadow-lg">
+        <div className="fixed bottom-4 left-1/2 z-50 -translate-x-1/2 rounded-full bg-ink px-4 py-2 text-sm text-white shadow-lg">
           ✓ {toast}
         </div>
       ) : null}
