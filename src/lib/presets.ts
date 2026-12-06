@@ -299,9 +299,12 @@ export interface DesignState {
 /**
  * Build a fresh DesignState from a preset — port of loadPreset().
  * rounds = max(2, round(28 / F)), same as v2.
+ * An unknown key (only reachable via a cast / corrupt data) falls back to
+ * the sheet default instead of throwing on PRESETS[name].F.
  */
 export function presetDesign(name: Exclude<PresetKey, 'custom'>): DesignState {
   const p = PRESETS[name]
+  if (!p) return defaultDesign()
   return {
     preset: name,
     F: p.F,

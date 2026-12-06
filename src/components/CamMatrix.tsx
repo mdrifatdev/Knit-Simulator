@@ -1,4 +1,5 @@
 import type { Cam, CamAction, CountUnit } from '../lib/knit'
+import { RedoIcon, RefreshIcon, ResetIcon, UndoIcon } from './icons'
 import { NEXT, SETS, symFor } from '../lib/knit'
 
 interface Props {
@@ -49,7 +50,7 @@ function YarnNum({
         const v = parseFloat(e.target.value)
         if (Number.isFinite(v) && v > 0) onValid(v)
       }}
-      className="h-9 w-14 min-w-0 rounded-md border border-outline bg-white px-1.5 text-center text-xs font-bold outline-none focus:border-cobalt dark:border-ink-outline dark:bg-ink-container dark:focus:border-cobalt-bright"
+      className="h-9 w-14 min-w-0 rounded-md border border-outline bg-white px-1.5 text-center text-xs font-bold tabular-nums outline-none focus:border-cobalt focus:ring-2 focus:ring-cobalt/20 dark:border-ink-outline dark:bg-ink-container dark:focus:border-cobalt-bright"
     />
   )
 }
@@ -75,8 +76,8 @@ export default function CamMatrix({
   return (
     <section className="min-w-0 rounded-2xl border border-outline bg-white p-3 shadow-sm sm:p-4 dark:border-ink-outline dark:bg-ink-surface">
       <div className="mb-3 flex flex-wrap items-center gap-x-2 gap-y-1">
-        <h2 className="flex min-w-0 items-center gap-2 text-base font-bold">
-          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-cobalt text-white dark:bg-cobalt-bright">২</span>
+        <h2 className="flex min-w-0 items-center gap-2 text-base font-bold tracking-tight">
+          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-cobalt text-xs text-white dark:bg-cobalt-bright">২</span>
           <span className="truncate">ক্যাম অ্যারেঞ্জমেন্ট ম্যাট্রিক্স</span>
         </h2>
         <span className="w-full text-[11px] text-onsurface-variant sm:w-auto sm:flex-1 sm:text-right dark:text-ink-variant">হেডারে ক্লিক করে কলাম পাল্টান</span>
@@ -111,7 +112,9 @@ export default function CamMatrix({
                       presentKeys.includes(s.key) ? '' : 'opacity-40'
                     }`}
                   >
-                    {s.name} ⟳
+                    <span className="inline-flex items-center gap-1">
+                      {s.name} <RefreshIcon size={12} />
+                    </span>
                   </button>
                 </th>
               ))}
@@ -233,9 +236,9 @@ export default function CamMatrix({
           disabled={!canUndo}
           title="আগের অবস্থায় ফিরুন (Ctrl+Z)"
           aria-label="আনডু"
-          className="h-11 min-w-10 flex-1 rounded-lg border border-outline px-3 text-sm font-semibold hover:bg-paper-low disabled:cursor-not-allowed disabled:opacity-40 sm:flex-none dark:border-ink-outline dark:hover:bg-ink-container"
+          className="flex h-11 min-w-10 flex-1 items-center justify-center gap-1.5 rounded-lg border border-outline px-3 text-sm font-semibold hover:bg-paper-low disabled:cursor-not-allowed disabled:opacity-40 sm:flex-none dark:border-ink-outline dark:hover:bg-ink-container"
         >
-          ↩ আনডু
+          <UndoIcon size={16} /> আনডু
         </button>
         <button
           type="button"
@@ -243,18 +246,18 @@ export default function CamMatrix({
           disabled={!canRedo}
           title="আবার করুন (Ctrl+Y / Ctrl+Shift+Z)"
           aria-label="রিডু"
-          className="h-11 min-w-10 flex-1 rounded-lg border border-outline px-3 text-sm font-semibold hover:bg-paper-low disabled:cursor-not-allowed disabled:opacity-40 sm:flex-none dark:border-ink-outline dark:hover:bg-ink-container"
+          className="flex h-11 min-w-10 flex-1 items-center justify-center gap-1.5 rounded-lg border border-outline px-3 text-sm font-semibold hover:bg-paper-low disabled:cursor-not-allowed disabled:opacity-40 sm:flex-none dark:border-ink-outline dark:hover:bg-ink-container"
         >
-          ↪ রিডু
+          <RedoIcon size={16} /> রিডু
         </button>
         <button
           type="button"
           onClick={onReset}
           title="বর্তমান প্রিসেটের ডিফল্ট ডিজাইনে ফিরুন"
           aria-label="রিসেট"
-          className="h-11 min-w-10 flex-1 rounded-lg border border-outline px-3 text-sm font-semibold hover:bg-paper-low sm:flex-none dark:border-ink-outline dark:hover:bg-ink-container"
+          className="flex h-11 min-w-10 flex-1 items-center justify-center gap-1.5 rounded-lg border border-outline px-3 text-sm font-semibold hover:bg-paper-low sm:flex-none dark:border-ink-outline dark:hover:bg-ink-container"
         >
-          ⟲ রিসেট
+          <ResetIcon size={16} /> রিসেট
         </button>
         <span className="w-full text-[11px] text-onsurface-variant sm:w-auto sm:flex-1 sm:text-right dark:text-ink-variant">
           Ctrl+Z আনডু · Ctrl+Y রিডু

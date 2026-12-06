@@ -11,6 +11,7 @@ import {
   calcKnit,
   estimateCpiWpi,
 } from '../lib/calc'
+import { AlertIcon } from './icons'
 
 interface Props {
   design: DesignState
@@ -20,6 +21,40 @@ interface Props {
 function num(s: string, fallback: number): number {
   const v = parseFloat(s)
   return Number.isFinite(v) && v > 0 ? v : fallback
+}
+
+/**
+ * calcKnit's invalidReason is an English identifier ("invalid CPI",
+ * "feeder 2: invalid stitch length", …) — render it in Bangla so the
+ * panel's invalid banner names the bad input in the user's language.
+ * Unknown reasons fall through verbatim so nothing is ever hidden.
+ */
+function reasonText(reason: string): string {
+  if (reason === 'no feeders') return 'কোনো ফিডার নেই'
+  if (reason === 'invalid design size') return 'ডিজাইনের আকার সঠিক নয়'
+  if (reason === 'invalid wastage') return 'ওয়েস্টেজ সঠিক নয়'
+  const feeder = reason.match(/^feeder (\d+): invalid (yarn count|stitch length)$/)
+  if (feeder) {
+    return `ফিডার ${feeder[1]}: ${
+      feeder[2] === 'yarn count' ? 'সুতার কাউন্ট সঠিক নয়' : 'স্টিচ লেংথ সঠিক নয়'
+    }`
+  }
+  const scalar = reason.match(/^invalid (.+)$/)
+  if (scalar) {
+    const names: Record<string, string> = {
+      CPI: 'CPI',
+      WPI: 'WPI',
+      'machine diameter': 'মেশিন ডায়া',
+      gauge: 'গেজ',
+      RPM: 'RPM',
+      'machine feeders': 'মেশিন ফিডার',
+      efficiency: 'এফিশিয়েন্সি',
+      'shift hours': 'শিফট',
+    }
+    const name = names[scalar[1]] ?? scalar[1]
+    return `${name} সঠিক নয়`
+  }
+  return reason
 }
 
 function fmt(n: number, digits = 1): string {
@@ -47,7 +82,7 @@ function NumInput({
       <span className="mb-1 block truncate text-[11px] font-semibold text-onsurface-variant dark:text-ink-variant">
         {label}
       </span>
-      <span className="flex items-center gap-1 rounded-lg border border-outline bg-white px-2 py-1 dark:border-ink-outline dark:bg-ink-container">
+      <span className="flex items-center gap-1 rounded-lg border border-outline bg-white px-2 py-1 focus-within:border-cobalt focus-within:ring-2 focus-within:ring-cobalt/20 dark:border-ink-outline dark:bg-ink-container dark:focus-within:border-cobalt-bright">
         <input
           type="number"
           inputMode="decimal"
@@ -56,7 +91,7 @@ function NumInput({
           value={value}
           onChange={(e) => onChange(e.target.value)}
           aria-label={label}
-          className="h-9 w-full min-w-0 bg-transparent text-sm font-bold outline-none"
+          className="h-9 w-full min-w-0 bg-transparent text-sm font-bold tabular-nums outline-none"
         />
         <span className="shrink-0 text-[11px] text-onsurface-variant dark:text-ink-variant">
           {unit}
@@ -82,7 +117,7 @@ function Result({
       <div className="text-[11px] font-semibold text-onsurface-variant dark:text-ink-variant">
         {label}
       </div>
-      <div className="text-lg font-bold leading-tight">
+      <div className="text-lg font-bold leading-tight tabular-nums tracking-tight">
         {value}{' '}
         <span className="text-xs font-semibold text-onsurface-variant dark:text-ink-variant">
           {unit}
@@ -151,8 +186,8 @@ export default function CalculatorPanel({ design, totalCourses }: Props) {
 
   return (
     <section className="rounded-2xl border border-outline bg-white p-3 shadow-sm sm:p-4 dark:border-ink-outline dark:bg-ink-surface">
-      <h2 className="mb-1 flex items-center gap-2 text-base font-bold">
-        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-cobalt text-white dark:bg-cobalt-bright">৪</span>
+      <h2 className="mb-1 flex items-center gap-2 text-base font-bold tracking-tight">
+        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-cobalt text-xs text-white dark:bg-cobalt-bright">৪</span>
         <span className="truncate">ক্যালকুলেটর — GSM, সুতা ও প্রোডাকশন</span>
       </h2>
       <p className="mb-3 text-xs text-onsurface-variant dark:text-ink-variant">
@@ -210,59 +245,76 @@ export default function CalculatorPanel({ design, totalCourses }: Props) {
         </button>
       </div>
 
+      {/* Invalid inputs: calcKnit returns valid:false + invalidReason
+          (all numbers finite 0) — never show those silent 0s. Name the
+          bad input instead, and dash every result until it is fixed. */}
+      {!result.valid ? (
+        <div
+          role="alert"
+          className="mb-3 flex items-start gap-2 rounded-xl border border-[#d9a441] bg-[#fef3c7] px-3 py-2.5 text-sm text-[#92400e] dark:border-[#8a6d1b] dark:bg-[#2e230a] dark:text-[#fde68a]"
+        >
+          <AlertIcon size={16} className="mt-0.5 shrink-0" />
+          <span>
+            <b>হিসাব করা যায়নি — {reasonText(result.invalidReason ?? 'invalid input')}।</b>{' '}
+            উপরের ইনপুটগুলো ঠিক করে আবার দেখুন।
+          </span>
+        </div>
+      ) : null}
+
       {/* Results — each with its formula underneath */}
       <div className="grid grid-cols-2 gap-2">
         <Result
           label="GSM (ফেব্রিক ওজন)"
-          value={fmt(result.gsm, 0)}
+          value={result.valid ? fmt(result.gsm, 0) : '—'}
           unit="g/m²"
-          formula="GSM = CPI × WPI × SL × tex × 0.001549"
+          formula="GSM = CPI × WPI × SL × tex × 0.00155"
         />
         <Result
           label="স্টিচ ডেনসিটি"
-          value={fmt(result.stitchDensityPerCm2, 0)}
+          value={result.valid ? fmt(result.stitchDensityPerCm2, 0) : '—'}
           unit="/cm²"
           formula="CPI × WPI ÷ 6.4516"
         />
         <Result
           label="গড় স্টিচ লেংথ"
-          value={fmt(result.avgStitchLengthMm, 2)}
+          value={result.valid ? fmt(result.avgStitchLengthMm, 2) : '—'}
           unit="mm"
           formula="সব ফিডারের SL-এর গড়"
         />
         <Result
           label="কভার ফ্যাক্টর K"
-          value={fmt(result.coverFactor, 2)}
+          value={result.valid ? fmt(result.coverFactor, 2) : '—'}
           unit=""
           formula="K = √tex ÷ SL(mm) · জার্সি ১.৩–১.৬"
         />
         <Result
           label="সুতা / কেজি ফেব্রিক"
-          value={fmt(result.yarnPerKgFabric, 2)}
+          value={result.valid ? fmt(result.yarnPerKgFabric, 2) : '—'}
           unit="kg/kg"
           formula={`১ + ওয়েস্টেজ ${num(wastage, CALC_DEFAULTS.wastagePct)}%`}
         />
         <Result
           label="এই ডিজাইনের সুতা"
-          value={fmt(result.designYarnKg, 2)}
-          unit={`kg (${fmt(result.designYarnM, 0)} m)`}
+          value={result.valid ? fmt(result.designYarnKg, 2) : '—'}
+          unit={result.valid ? `kg (${fmt(result.designYarnM, 0)} m)` : 'kg'}
           formula={`${totalCourses} কোর্স × ${design.wales} ওয়েল`}
         />
         <Result
           label="প্রোডাকশন / ঘণ্টা"
-          value={fmt(result.kgPerHour, 1)}
+          value={result.valid ? fmt(result.kgPerHour, 1) : '—'}
           unit="kg/h"
           formula="π·D·G·RPM·F·SL·tex·60·η ÷ 10⁹"
         />
         <Result
           label={`প্রোডাকশন / ${num(shiftHours, CALC_DEFAULTS.shiftHours)} ঘণ্টা শিফট`}
-          value={fmt(result.kgPerShift, 0)}
+          value={result.valid ? fmt(result.kgPerShift, 0) : '—'}
           unit="kg"
           formula={`${fmt(result.kgPerHour, 1)} kg/h × ${num(shiftHours, CALC_DEFAULTS.shiftHours)} h · ${fmt(result.needles, 0)} সুই`}
         />
       </div>
 
-      {/* Per-feeder yarn breakdown */}
+      {/* Per-feeder yarn breakdown — hidden while invalid (no feeders) */}
+      {result.valid ? (
       <details className="mt-3">
         <summary className="cursor-pointer text-xs font-semibold text-cobalt dark:text-cobalt-soft">
           প্রতি ফিডারের সুতা দেখুন ({design.cams.length} ফিডার)
@@ -292,14 +344,18 @@ export default function CalculatorPanel({ design, totalCourses }: Props) {
           </table>
         </div>
       </details>
+      ) : null}
 
-      <p className="mt-3 text-[11px] leading-relaxed text-onsurface-variant dark:text-ink-variant">
-        ⚠ এগুলো স্ট্যান্ডার্ড লুপ-ফর্মুলার <b>অনুমান</b> (সিঙ্গেল জার্সি: প্রতি কোর্সে
+      <p className="mt-3 flex items-start gap-1.5 text-[11px] leading-relaxed text-onsurface-variant dark:text-ink-variant">
+        <AlertIcon size={13} className="mt-0.5 shrink-0" />
+        <span>
+        এগুলো স্ট্যান্ডার্ড লুপ-ফর্মুলার <b>অনুমান</b> (সিঙ্গেল জার্সি: প্রতি কোর্সে
         প্রতি ওয়েলে ১টি লুপ)।{isRib
           ? ' এই ডিজাইনে ডায়ালও আছে — রিব/ইন্টারলকে দুই বেডেই লুপ হয়, তাই আসল GSM এই অনুমানের প্রায় ২× হতে পারে।'
           : ''}{' '}
         CPI/WPI গেজ থেকে অনুমান করা — রিলাক্সড স্যাম্পলে মেপে বসালে হিসাব ল্যাব-মানের
         কাছাকাছি যাবে। সূত্র: Textile School GSM predictor ও Q22, Munden (1967)।
+        </span>
       </p>
     </section>
   )

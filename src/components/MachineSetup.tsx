@@ -29,16 +29,16 @@ function Stepper({
         <button
           type="button"
           onClick={onMinus}
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md text-lg leading-none hover:bg-paper-low sm:h-9 sm:w-9 dark:hover:bg-ink-high"
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md text-lg leading-none hover:bg-paper-low focus-visible:outline-2 focus-visible:outline-cobalt sm:h-9 sm:w-9 dark:hover:bg-ink-high"
           aria-label={`${label} কমান`}
         >
           −
         </button>
-        <span className="min-w-0 text-sm font-bold">{value}</span>
+        <span className="min-w-0 text-sm font-bold tabular-nums">{value}</span>
         <button
           type="button"
           onClick={onPlus}
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md text-lg leading-none hover:bg-paper-low sm:h-9 sm:w-9 dark:hover:bg-ink-high"
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md text-lg leading-none hover:bg-paper-low focus-visible:outline-2 focus-visible:outline-cobalt sm:h-9 sm:w-9 dark:hover:bg-ink-high"
           aria-label={`${label} বাড়ান`}
         >
           +
@@ -51,8 +51,8 @@ function Stepper({
 export default function MachineSetup({ design, onPreset, onChange, onFeeders }: Props) {
   return (
     <section className="rounded-2xl border border-outline bg-white p-3 shadow-sm sm:p-4 dark:border-ink-outline dark:bg-ink-surface">
-      <h2 className="mb-3 flex items-center gap-2 text-base font-bold">
-        <span className="flex h-6 w-6 items-center justify-center rounded-full bg-cobalt text-white dark:bg-cobalt-bright">১</span>
+      <h2 className="mb-3 flex items-center gap-2 text-base font-bold tracking-tight">
+        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-cobalt text-xs text-white dark:bg-cobalt-bright">১</span>
         মেশিন সেটআপ
       </h2>
 
@@ -62,7 +62,7 @@ export default function MachineSetup({ design, onPreset, onChange, onFeeders }: 
       <select
         value={design.preset}
         onChange={(e) => onPreset(e.target.value as PresetKey)}
-        className="mb-3 h-11 w-full rounded-lg border border-outline bg-white px-2 text-sm dark:border-ink-outline dark:bg-ink-container"
+        className="mb-3 h-11 w-full rounded-lg border border-outline bg-white px-2 text-sm outline-none focus:border-cobalt focus:ring-2 focus:ring-cobalt/20 dark:border-ink-outline dark:bg-ink-container dark:focus:border-cobalt-bright"
       >
         {(Object.keys(PRESET_LABELS) as PresetKey[]).map((k) => (
           <option key={k} value={k}>
@@ -103,7 +103,7 @@ export default function MachineSetup({ design, onPreset, onChange, onFeeders }: 
             onChange={(e) =>
               onChange({ layout: sanitize(e.target.value, 'CDB', 'CD') }, true)
             }
-            className="h-11 w-full min-w-0 rounded-lg border border-outline bg-white px-2 text-sm uppercase dark:border-ink-outline dark:bg-ink-container"
+            className="h-11 w-full min-w-0 rounded-lg border border-outline bg-white px-2 text-sm uppercase outline-none focus:border-cobalt focus:ring-2 focus:ring-cobalt/20 dark:border-ink-outline dark:bg-ink-container dark:focus:border-cobalt-bright"
           />
         </div>
         <div className="min-w-0 flex-1">
@@ -117,7 +117,7 @@ export default function MachineSetup({ design, onPreset, onChange, onFeeders }: 
             onChange={(e) =>
               onChange({ cylButt: sanitize(e.target.value, '123', '1') }, true)
             }
-            className="h-11 w-full min-w-0 rounded-lg border border-outline bg-white px-2 text-sm dark:border-ink-outline dark:bg-ink-container"
+            className="h-11 w-full min-w-0 rounded-lg border border-outline bg-white px-2 text-sm outline-none focus:border-cobalt focus:ring-2 focus:ring-cobalt/20 dark:border-ink-outline dark:bg-ink-container dark:focus:border-cobalt-bright"
           />
         </div>
         <div className="min-w-0 flex-1">
@@ -131,7 +131,7 @@ export default function MachineSetup({ design, onPreset, onChange, onFeeders }: 
             onChange={(e) =>
               onChange({ dialButt: sanitize(e.target.value, '12', '1') }, true)
             }
-            className="h-11 w-full min-w-0 rounded-lg border border-outline bg-white px-2 text-sm dark:border-ink-outline dark:bg-ink-container"
+            className="h-11 w-full min-w-0 rounded-lg border border-outline bg-white px-2 text-sm outline-none focus:border-cobalt focus:ring-2 focus:ring-cobalt/20 dark:border-ink-outline dark:bg-ink-container dark:focus:border-cobalt-bright"
           />
         </div>
       </div>
