@@ -32,6 +32,11 @@ export const SETS: CamSet[] = [
   { key: 'c3', name: 'সিলিন্ডার ৩', bed: 'cyl', butt: '3' },
 ]
 
+/** Yarn count system for one feeder. Ne = English cotton count (indirect);
+ * denier = direct (grams per 9,000 m). Stored per feeder so the calculator
+ * can weight each feeder's own yarn instead of one global count. */
+export type CountUnit = 'Ne' | 'denier'
+
 export interface Cam {
   d1: CamAction
   d2: CamAction
@@ -40,6 +45,44 @@ export interface Cam {
   c3: CamAction
   color: string
   label: string
+  /** Yarn count value in `countUnit` (e.g. 30 Ne, 75 denier). */
+  countValue: number
+  countUnit: CountUnit
+  /** Stitch (loop) length of this feeder's yarn, in mm. */
+  stitchLengthMm: number
+}
+
+/** Default yarn for a plain feeder: 30/1 cotton, SL 2.9 mm — the textbook
+ * single-jersey default (Textile School GSM predictor defaults: 30 Ne, 2.9 mm). */
+export const DEFAULT_YARN: Pick<Cam, 'countValue' | 'countUnit' | 'stitchLengthMm'> = {
+  countValue: 30,
+  countUnit: 'Ne',
+  stitchLengthMm: 2.9,
+}
+
+/**
+ * Fill yarn fields on a Cam loaded from an old save / share link that
+ * predates per-feeder yarn (v3 batch 1). Keeps existing fields untouched.
+ */
+export function normalizeCam(cam: Partial<Cam> & Record<string, unknown>): Cam {
+  return {
+    d1: (cam.d1 as CamAction) ?? 'K',
+    d2: (cam.d2 as CamAction) ?? 'K',
+    c1: (cam.c1 as CamAction) ?? 'K',
+    c2: (cam.c2 as CamAction) ?? 'K',
+    c3: (cam.c3 as CamAction) ?? 'K',
+    color: typeof cam.color === 'string' ? cam.color : '#3b6fb6',
+    label: typeof cam.label === 'string' ? cam.label : '',
+    countValue:
+      typeof cam.countValue === 'number' && cam.countValue > 0
+        ? cam.countValue
+        : DEFAULT_YARN.countValue,
+    countUnit: cam.countUnit === 'denier' ? 'denier' : 'Ne',
+    stitchLengthMm:
+      typeof cam.stitchLengthMm === 'number' && cam.stitchLengthMm > 0
+        ? cam.stitchLengthMm
+        : DEFAULT_YARN.stitchLengthMm,
+  }
 }
 
 export interface Needle {
@@ -173,6 +216,37 @@ export interface HudStats {
   typeText: string
 }
 
+/**
+ * Render budgets (Batch 3): the old flat 120-course cap is gone. A view is
+ * only capped when the design is genuinely huge — total stitch-cells
+ * (courses × needles in view) above the budget below. All 15 presets
+ * (≤ 36 courses × 36 wales ≈ 2,600 cells, map view ≈ 5,200) render in full.
+ * Worst case the UI allows (18 feeders × 20 rounds = 360 courses × 60
+ * wales) is 21,600 cells face/back, 43,200 in map view — so the 2D SVG
+ * (one DOM group per stitch) caps, while the instanced 3D view does not.
+ */
+export const MAX_SVG_STITCHES = 15000
+export const MAX_3D_STITCHES = 60000
+
+/** How many courses of `total` fit inside a stitch budget, given the
+ * needles drawn per course. Returns the course count and whether the
+ * design was capped (shown < total). */
+export function courseCap(
+  total: number,
+  cellsPerCourse: number,
+  budget: number,
+): { shown: number; capped: boolean } {
+  const byBudget = Math.max(1, Math.floor(budget / Math.max(1, cellsPerCourse)))
+  const shown = Math.min(total, byBudget)
+  return { shown, capped: shown < total }
+}
+
+/** Yarn-path highlight: vermilion in light mode, a lighter red in dark
+ * mode so it stays clearly visible on ink #0E1116. */
+export function yarnPathColor(dark: boolean): string {
+  return dark ? '#F87171' : '#B91C1C'
+}
+
 /** Port of updateHUD(): knit/tuck/miss counts over every cam × needle. */
 export function hudStats(
   cams: Cam[],
@@ -203,6 +277,7 @@ export function hudStats(
   const pctM = totalLoops ? Math.max(0, 100 - pctK - pctTv) : 0
   let typeText = `Rib (${layout})`
   if (layout === 'B') typeText = 'Interlock (B)'
+  else if (layout === 'C') typeText = 'Single Jersey (C)'
   else if (layout === 'CD' && pctTv > 10) typeText = 'Tuck Rib'
   return { totalLoops, pctK, pctT: pctTv, pctM, typeText }
 }

@@ -1,4 +1,4 @@
-import type { Cam, CamAction } from '../lib/knit'
+import type { Cam, CamAction, CountUnit } from '../lib/knit'
 import { NEXT, SETS, symFor } from '../lib/knit'
 
 interface Props {
@@ -6,15 +6,53 @@ interface Props {
   mirror: boolean
   presentKeys: string[]
   activeFeeder: number
-  onCycleCell: (feeder: number, key: Cam['d1'] extends never ? never : keyof Omit<Cam, 'color' | 'label'>) => void
-  onCycleColumn: (key: keyof Omit<Cam, 'color' | 'label'>) => void
+  onCycleCell: (feeder: number, key: CamKey) => void
+  onCycleColumn: (key: CamKey) => void
   onColor: (feeder: number, color: string) => void
+  /** Per-feeder yarn edit (count / unit / stitch length). */
+  onYarn: (
+    feeder: number,
+    patch: Partial<Pick<Cam, 'countValue' | 'countUnit' | 'stitchLengthMm'>>,
+  ) => void
   onAllKnit: () => void
   onAllMiss: () => void
   onMirror: (v: boolean) => void
+  /** Undo / redo / reset (Batch 2) — wired to App's history stack. */
+  canUndo: boolean
+  canRedo: boolean
+  onUndo: () => void
+  onRedo: () => void
+  onReset: () => void
 }
 
 type CamKey = 'd1' | 'd2' | 'c1' | 'c2' | 'c3'
+
+/** Small numeric field for the yarn cell — 360px-safe, no overflow. */
+function YarnNum({
+  value,
+  ariaLabel,
+  onValid,
+}: {
+  value: number
+  ariaLabel: string
+  onValid: (v: number) => void
+}) {
+  return (
+    <input
+      type="number"
+      inputMode="decimal"
+      min={0}
+      step="0.05"
+      value={value}
+      aria-label={ariaLabel}
+      onChange={(e) => {
+        const v = parseFloat(e.target.value)
+        if (Number.isFinite(v) && v > 0) onValid(v)
+      }}
+      className="h-9 w-14 min-w-0 rounded-md border border-outline bg-white px-1.5 text-center text-xs font-bold outline-none focus:border-cobalt dark:border-ink-outline dark:bg-ink-container dark:focus:border-cobalt-bright"
+    />
+  )
+}
 
 export default function CamMatrix({
   cams,
@@ -24,9 +62,15 @@ export default function CamMatrix({
   onCycleCell,
   onCycleColumn,
   onColor,
+  onYarn,
   onAllKnit,
   onAllMiss,
   onMirror,
+  canUndo,
+  canRedo,
+  onUndo,
+  onRedo,
+  onReset,
 }: Props) {
   return (
     <section className="min-w-0 rounded-2xl border border-outline bg-white p-3 shadow-sm sm:p-4 dark:border-ink-outline dark:bg-ink-surface">
@@ -52,7 +96,7 @@ export default function CamMatrix({
 
       {/* Horizontal scroll stays INSIDE this card — never page-level. */}
       <div className="cam-scroll max-h-[480px] overflow-auto rounded-xl border border-outline dark:border-ink-outline">
-        <table className="w-full min-w-[560px] border-collapse text-center text-sm">
+        <table className="w-full min-w-[660px] border-collapse text-center text-sm">
           <thead className="sticky top-0 z-10 bg-paper-low dark:bg-ink-low">
             <tr>
               <th className="px-1 py-2 text-xs">#</th>
@@ -98,6 +142,33 @@ export default function CamMatrix({
                         {cam.label}
                       </span>
                     ) : null}
+                  </span>
+                  {/* Per-feeder yarn: count + unit + stitch length (drives the calculator). */}
+                  <span className="mt-1 flex items-center gap-1">
+                    <YarnNum
+                      value={cam.countValue}
+                      ariaLabel={`ফিডার ${i + 1} এর সুতার কাউন্ট`}
+                      onValid={(v) => onYarn(i, { countValue: Math.min(500, v) })}
+                    />
+                    <select
+                      value={cam.countUnit}
+                      aria-label={`ফিডার ${i + 1} এর কাউন্টের একক`}
+                      onChange={(e) =>
+                        onYarn(i, { countUnit: e.target.value as CountUnit })
+                      }
+                      className="h-9 w-[52px] shrink-0 rounded-md border border-outline bg-white px-1 text-xs font-bold outline-none dark:border-ink-outline dark:bg-ink-container"
+                    >
+                      <option value="Ne">Ne</option>
+                      <option value="denier">D</option>
+                    </select>
+                    <YarnNum
+                      value={cam.stitchLengthMm}
+                      ariaLabel={`ফিডার ${i + 1} এর স্টিচ লেংথ (মিমি)`}
+                      onValid={(v) => onYarn(i, { stitchLengthMm: Math.min(15, v) })}
+                    />
+                    <span className="shrink-0 text-[10px] text-onsurface-variant dark:text-ink-variant">
+                      mm
+                    </span>
                   </span>
                 </td>
                 {SETS.map((s) => {
@@ -152,6 +223,42 @@ export default function CamMatrix({
           />
           ডায়ালে নিট = ∨
         </label>
+      </div>
+
+      {/* Undo / Redo / Reset — history lives in App; buttons disable when empty. */}
+      <div className="mt-2 flex flex-wrap items-center gap-2 border-t border-outline pt-3 dark:border-ink-outline">
+        <button
+          type="button"
+          onClick={onUndo}
+          disabled={!canUndo}
+          title="আগের অবস্থায় ফিরুন (Ctrl+Z)"
+          aria-label="আনডু"
+          className="h-11 min-w-10 flex-1 rounded-lg border border-outline px-3 text-sm font-semibold hover:bg-paper-low disabled:cursor-not-allowed disabled:opacity-40 sm:flex-none dark:border-ink-outline dark:hover:bg-ink-container"
+        >
+          ↩ আনডু
+        </button>
+        <button
+          type="button"
+          onClick={onRedo}
+          disabled={!canRedo}
+          title="আবার করুন (Ctrl+Y / Ctrl+Shift+Z)"
+          aria-label="রিডু"
+          className="h-11 min-w-10 flex-1 rounded-lg border border-outline px-3 text-sm font-semibold hover:bg-paper-low disabled:cursor-not-allowed disabled:opacity-40 sm:flex-none dark:border-ink-outline dark:hover:bg-ink-container"
+        >
+          ↪ রিডু
+        </button>
+        <button
+          type="button"
+          onClick={onReset}
+          title="বর্তমান প্রিসেটের ডিফল্ট ডিজাইনে ফিরুন"
+          aria-label="রিসেট"
+          className="h-11 min-w-10 flex-1 rounded-lg border border-outline px-3 text-sm font-semibold hover:bg-paper-low sm:flex-none dark:border-ink-outline dark:hover:bg-ink-container"
+        >
+          ⟲ রিসেট
+        </button>
+        <span className="w-full text-[11px] text-onsurface-variant sm:w-auto sm:flex-1 sm:text-right dark:text-ink-variant">
+          Ctrl+Z আনডু · Ctrl+Y রিডু
+        </span>
       </div>
     </section>
   )

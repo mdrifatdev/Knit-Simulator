@@ -7,6 +7,7 @@
 // - Export/Import: download / upload a .knitsim.json file.
 
 import type { DesignState } from './presets'
+import { normalizeCam } from './knit'
 
 export const STORAGE_KEY = 'knitsim-v3-design'
 export const SHARE_HASH_KEY = 'd'
@@ -32,6 +33,8 @@ export function parseDesign(raw: string): DesignState | null {
     ) {
       const d = (parsed as { design: DesignState }).design
       if (Array.isArray(d.cams) && typeof d.F === 'number' && typeof d.wales === 'number') {
+        // Fill per-feeder yarn fields on designs saved before batch 1.
+        d.cams = d.cams.map((cam) => normalizeCam(cam as Partial<typeof cam>))
         return d
       }
     }
