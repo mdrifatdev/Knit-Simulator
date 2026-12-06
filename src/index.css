@@ -48,8 +48,51 @@ html {
   font-family: var(--font-sans);
 }
 
+html,
+body {
+  /* Never let a wide child create a page-level horizontal scrollbar. */
+  overflow-x: clip;
+}
+
 body {
   @apply bg-paper text-onsurface dark:bg-ink dark:text-ink-text;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* 3D canvas: let OrbitControls own touch gestures (rotate / pinch-zoom). */
+.three-wrap canvas {
+  touch-action: none;
+}
+
+/* Range sliders: a usable thumb on touch screens (coarse pointers). */
+input[type="range"] {
+  min-height: 40px;
+}
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 9999px;
+  background: #1d4ed8;
+  border: 2px solid #ffffff;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.35);
+  cursor: pointer;
+}
+input[type="range"]::-moz-range-thumb {
+  width: 28px;
+  height: 28px;
+  border-radius: 9999px;
+  background: #1d4ed8;
+  border: 2px solid #ffffff;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.35);
+  cursor: pointer;
+}
+
+/* Cam-matrix horizontal scroll stays inside its card on touch devices. */
+.cam-scroll {
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
 }
 
 /* Yarn-path dash animation in the SVG stitch map */

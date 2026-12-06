@@ -4,7 +4,7 @@ import { INFO } from '../lib/presets'
 export default function DesignGuide({ preset }: { preset: PresetKey }) {
   const info = INFO[preset]
   return (
-    <section className="rounded-2xl border border-outline bg-white p-4 shadow-sm dark:border-ink-outline dark:bg-ink-surface">
+    <section className="rounded-2xl border border-outline bg-white p-3 shadow-sm sm:p-4 dark:border-ink-outline dark:bg-ink-surface">
       <h2 className="mb-2 flex items-center gap-2 text-base font-bold">
         <span className="flex h-6 w-6 items-center justify-center rounded-full bg-paper-container text-xs dark:bg-ink-high">
           ℹ

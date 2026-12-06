@@ -56,6 +56,7 @@ export default function App() {
   const [toast, setToast] = useState<string | null>(null)
   const [yarnPathOn, setYarnPathOn] = useState(false)
   const [yarnFeeder, setYarnFeeder] = useState(0)
+  const [menuOpen, setMenuOpen] = useState(false)
   const fileRef = useRef<HTMLInputElement>(null)
   const toastTimer = useRef<number | undefined>(undefined)
 
@@ -306,54 +307,96 @@ export default function App() {
 
   return (
     <div className="min-h-screen">
-      {/* Nav */}
-      <header className="sticky top-0 z-20 border-b border-outline bg-white/90 backdrop-blur dark:border-ink-outline dark:bg-ink-surface/90">
-        <div className="mx-auto flex max-w-[1440px] items-center gap-2 px-3 py-2.5">
-          <div className="flex items-center gap-2">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-cobalt to-cobalt-bright dark:from-cobalt-bright dark:to-cobalt-soft text-lg text-white">
+      {/* Nav — mobile: icon-only actions (40px targets) + ⋯ menu for the rest */}
+      <header className="sticky top-0 z-20 border-b border-outline bg-white/95 backdrop-blur dark:border-ink-outline dark:bg-ink-surface/95">
+        <div className="mx-auto flex max-w-[1440px] min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 px-3 py-2">
+          <div className="flex min-w-0 items-center gap-2">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-cobalt to-cobalt-bright dark:from-cobalt-bright dark:to-cobalt-soft text-lg text-white">
               🧵
             </span>
-            <div className="leading-tight">
-              <div className="text-base font-bold">KnitSim</div>
-              <div className="text-[11px] text-onsurface-variant dark:text-ink-variant">CAM Simulator</div>
+            <div className="min-w-0 leading-tight">
+              <div className="truncate text-base font-bold">KnitSim</div>
+              <div className="hidden text-[11px] text-onsurface-variant min-[400px]:block dark:text-ink-variant">CAM Simulator</div>
             </div>
           </div>
-          <span className="ml-1 rounded-full bg-cobalt-container px-2 py-0.5 text-[11px] font-semibold text-cobalt-on-container dark:bg-cobalt-on-container dark:text-cobalt-container">
+          <span className="hidden shrink-0 rounded-full bg-cobalt-container px-2 py-0.5 text-[11px] font-semibold text-cobalt-on-container min-[400px]:inline-block dark:bg-cobalt-on-container dark:text-cobalt-container">
             v3 · React
           </span>
-          <div className="flex-1" />
+          <div className="min-w-2 flex-1" />
           <button
             type="button"
             onClick={handleSave}
             title="ডিজাইন এই ব্রাউজারে সেভ করুন"
-            className="rounded-lg border border-outline px-2.5 py-1.5 text-xs font-semibold hover:bg-paper-low dark:border-ink-outline dark:hover:bg-ink-container"
+            aria-label="সেভ করুন"
+            className="flex h-10 min-w-10 items-center justify-center gap-1 rounded-lg border border-outline px-2.5 text-xs font-semibold hover:bg-paper-low dark:border-ink-outline dark:hover:bg-ink-container"
           >
-            💾 সেভ
+            💾 <span className="hidden md:inline">সেভ</span>
           </button>
           <button
             type="button"
             onClick={handleShare}
             title="ডিজাইনের শেয়ার লিংক কপি করুন"
-            className="rounded-lg border border-outline px-2.5 py-1.5 text-xs font-semibold hover:bg-paper-low dark:border-ink-outline dark:hover:bg-ink-container"
+            aria-label="শেয়ার করুন"
+            className="flex h-10 min-w-10 items-center justify-center gap-1 rounded-lg border border-outline px-2.5 text-xs font-semibold hover:bg-paper-low dark:border-ink-outline dark:hover:bg-ink-container"
           >
-            🔗 শেয়ার
+            🔗 <span className="hidden md:inline">শেয়ার</span>
           </button>
           <button
             type="button"
-            onClick={handleExportJson}
-            title="ডিজাইন JSON ফাইল হিসেবে ডাউনলোড"
-            className="hidden rounded-lg border border-outline px-2.5 py-1.5 text-xs font-semibold hover:bg-paper-low sm:block dark:border-ink-outline dark:hover:bg-ink-container"
+            onClick={exportPng}
+            title="PNG ইমেজ ডাউনলোড"
+            aria-label="PNG ডাউনলোড"
+            className="flex h-10 min-w-10 items-center justify-center gap-1 rounded-lg border border-outline px-2.5 text-xs font-semibold hover:bg-paper-low dark:border-ink-outline dark:hover:bg-ink-container"
           >
-            ⬇ JSON
+            🖼 <span className="hidden md:inline">PNG</span>
           </button>
           <button
             type="button"
-            onClick={() => fileRef.current?.click()}
-            title="আগে এক্সপোর্ট করা JSON ডিজাইন খুলুন"
-            className="hidden rounded-lg border border-outline px-2.5 py-1.5 text-xs font-semibold hover:bg-paper-low sm:block dark:border-ink-outline dark:hover:bg-ink-container"
+            onClick={() => setDark((d) => !d)}
+            title="থিম পরিবর্তন"
+            aria-label="থিম পরিবর্তন"
+            className="flex h-10 min-w-10 items-center justify-center rounded-lg border border-outline px-2.5 text-sm font-semibold hover:bg-paper-low dark:border-ink-outline dark:hover:bg-ink-container"
           >
-            ⬆ খুলুন
+            {dark ? '☀️' : '🌙'}
           </button>
+          {/* Overflow menu: JSON export / open — reachable on every width */}
+          <div className="relative">
+            {menuOpen ? (
+              <button
+                type="button"
+                aria-label="মেনু বন্ধ করুন"
+                onClick={() => setMenuOpen(false)}
+                className="fixed inset-0 z-20 cursor-default"
+              />
+            ) : null}
+            <button
+              type="button"
+              onClick={() => setMenuOpen((o) => !o)}
+              aria-label="আরও অপশন"
+              aria-expanded={menuOpen}
+              className="flex h-10 min-w-10 items-center justify-center rounded-lg border border-outline px-2.5 text-sm font-bold hover:bg-paper-low dark:border-ink-outline dark:hover:bg-ink-container"
+            >
+              ⋯
+            </button>
+            {menuOpen ? (
+              <div className="absolute right-0 top-11 z-30 w-56 rounded-xl border border-outline bg-white p-1.5 shadow-lg dark:border-ink-outline dark:bg-ink-surface">
+                <button
+                  type="button"
+                  onClick={() => { setMenuOpen(false); handleExportJson() }}
+                  className="block w-full rounded-lg px-3 py-2.5 text-left text-sm font-semibold hover:bg-paper-low dark:hover:bg-ink-container"
+                >
+                  ⬇ JSON ডাউনলোড
+                </button>
+                <button
+                  type="button"
+                  onClick={() => { setMenuOpen(false); fileRef.current?.click() }}
+                  className="block w-full rounded-lg px-3 py-2.5 text-left text-sm font-semibold hover:bg-paper-low dark:hover:bg-ink-container"
+                >
+                  ⬆ JSON ডিজাইন খুলুন
+                </button>
+              </div>
+            ) : null}
+          </div>
           <input
             ref={fileRef}
             type="file"
@@ -365,36 +408,19 @@ export default function App() {
               e.target.value = ''
             }}
           />
-          <button
-            type="button"
-            onClick={exportPng}
-            title="PNG ইমেজ ডাউনলোড"
-            className="rounded-lg border border-outline px-2.5 py-1.5 text-xs font-semibold hover:bg-paper-low dark:border-ink-outline dark:hover:bg-ink-container"
-          >
-            🖼 PNG
-          </button>
-          <button
-            type="button"
-            onClick={() => setDark((d) => !d)}
-            title="থিম পরিবর্তন"
-            aria-label="Toggle theme"
-            className="rounded-lg border border-outline px-2.5 py-1.5 text-xs font-semibold hover:bg-paper-low dark:border-ink-outline dark:hover:bg-ink-container"
-          >
-            {dark ? '☀️' : '🌙'}
-          </button>
         </div>
       </header>
 
-      <main className="mx-auto max-w-[1440px] px-3 py-4">
+      <main className="mx-auto w-full max-w-[1440px] min-w-0 px-3 py-3 sm:py-4">
         {/* Hero */}
         <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
-          <div>
-            <h1 className="text-2xl font-bold">🧵 নিটিং ক্যাম সিমুলেটর ও ফেব্রিক স্টুডিও</h1>
+          <div className="min-w-0">
+            <h1 className="text-xl font-bold leading-snug sm:text-2xl">🧵 নিটিং ক্যাম সিমুলেটর ও ফেব্রিক স্টুডিও</h1>
             <p className="text-sm text-onsurface-variant dark:text-ink-variant">
               প্রতিটি ফিডারে ক্যাম সাজান, রিয়েল-টাইমে ফেব্রিকের গঠন ও স্পেসিফিকেশন দেখুন
             </p>
           </div>
-          <div className="flex gap-2 text-xs">
+          <div className="flex flex-wrap gap-2 text-xs">
             <span className="rounded-full bg-white px-3 py-1 font-semibold shadow-sm dark:bg-ink-surface">
               রিপিট: {design.F} কোর্স × {repeatWales} ওয়েল
             </span>
@@ -406,7 +432,7 @@ export default function App() {
 
         <div className="grid gap-4 xl:grid-cols-12">
           {/* Column 1 */}
-          <div className="space-y-4 xl:col-span-3">
+          <div className="min-w-0 space-y-4 xl:col-span-3">
             <MachineSetup
               design={design}
               onPreset={applyPreset}
@@ -424,7 +450,7 @@ export default function App() {
           </div>
 
           {/* Column 2 */}
-          <div className="xl:col-span-4">
+          <div className="min-w-0 xl:col-span-4">
             <CamMatrix
               cams={design.cams}
               mirror={design.mirror}
@@ -445,8 +471,8 @@ export default function App() {
           </div>
 
           {/* Column 3: preview */}
-          <div className="space-y-4 xl:col-span-5">
-            <section className="rounded-2xl border border-outline bg-white p-4 shadow-sm dark:border-ink-outline dark:bg-ink-surface">
+          <div className="min-w-0 space-y-4 xl:col-span-5">
+            <section className="rounded-2xl border border-outline bg-white p-3 shadow-sm sm:p-4 dark:border-ink-outline dark:bg-ink-surface">
               <h2 className="mb-3 flex items-center gap-2 text-base font-bold">
                 <span className="flex h-6 w-6 items-center justify-center rounded-full bg-cobalt text-white dark:bg-cobalt-bright">৩</span>
                 ফেব্রিক স্টুডিও ও সিমুলেশন
@@ -466,7 +492,7 @@ export default function App() {
                     type="button"
                     onClick={() => setView(v)}
                     aria-pressed={view === v}
-                    className={`flex-1 rounded-lg px-2 py-1.5 text-xs font-semibold ${
+                    className={`min-w-0 flex-1 rounded-lg px-1 py-2.5 text-[11px] font-semibold leading-tight sm:px-2 sm:py-2 sm:text-xs ${
                       view === v
                         ? 'bg-white text-cobalt shadow dark:bg-ink-surface dark:text-cobalt-soft'
                         : 'text-onsurface-variant dark:text-ink-variant'
@@ -477,8 +503,8 @@ export default function App() {
                 ))}
               </div>
 
-              {/* playback */}
-              <div className="mb-2 flex items-center gap-2">
+              {/* playback — buttons row + full-width slider below on mobile */}
+              <div className="mb-2 flex flex-wrap items-center gap-2">
                 <button
                   type="button"
                   onClick={() => {
@@ -486,14 +512,15 @@ export default function App() {
                     setUpto((u) => clamp(u - 1, 1, total))
                   }}
                   title="আগের কোর্স (−১)"
-                  className="rounded-lg border border-outline px-2.5 py-1.5 text-sm dark:border-ink-outline"
+                  aria-label="আগের কোর্স"
+                  className="flex h-11 w-11 items-center justify-center rounded-lg border border-outline text-sm dark:border-ink-outline"
                 >
                   ⏮
                 </button>
                 <button
                   type="button"
                   onClick={() => (playing ? setPlaying(false) : startPlay())}
-                  className="rounded-lg bg-vermilion px-4 py-1.5 text-sm font-semibold text-white hover:bg-[#9f1b1b]"
+                  className="h-11 rounded-lg bg-vermilion px-4 text-sm font-semibold text-white hover:bg-[#9f1b1b]"
                 >
                   {playing ? '⏸ থামান' : '▶ ধাপে ধাপে'}
                 </button>
@@ -504,7 +531,8 @@ export default function App() {
                     setUpto((u) => clamp(u + 1, 1, total))
                   }}
                   title="পরের কোর্স (+১)"
-                  className="rounded-lg border border-outline px-2.5 py-1.5 text-sm dark:border-ink-outline"
+                  aria-label="পরের কোর্স"
+                  className="flex h-11 w-11 items-center justify-center rounded-lg border border-outline text-sm dark:border-ink-outline"
                 >
                   ⏭
                 </button>
@@ -518,7 +546,7 @@ export default function App() {
                     setPlaying(false)
                     setUpto(parseInt(e.target.value, 10))
                   }}
-                  className="min-w-0 flex-1 accent-cobalt dark:accent-cobalt-bright"
+                  className="min-w-0 w-full flex-1 accent-cobalt sm:w-auto dark:accent-cobalt-bright"
                 />
               </div>
               <p className="mb-3 text-xs text-onsurface-variant dark:text-ink-variant">
@@ -537,7 +565,7 @@ export default function App() {
                 <select
                   value={renderStyle}
                   onChange={(e) => setRenderStyle(e.target.value as RenderStyle)}
-                  className="rounded-lg border border-outline bg-white px-2 py-1.5 dark:border-ink-outline dark:bg-ink-container"
+                  className="max-w-full rounded-lg border border-outline bg-white px-2 py-2.5 text-xs dark:border-ink-outline dark:bg-ink-container"
                 >
                   <option value="realistic">🧶 বাস্তবসম্মত ৩ডি</option>
                   <option value="cad">📐 টেকনিক্যাল সিএডি</option>
@@ -547,7 +575,7 @@ export default function App() {
                 <select
                   value={String(zoom)}
                   onChange={(e) => setZoom(parseFloat(e.target.value))}
-                  className="rounded-lg border border-outline bg-white px-2 py-1.5 dark:border-ink-outline dark:bg-ink-container"
+                  className="max-w-full rounded-lg border border-outline bg-white px-2 py-2.5 text-xs dark:border-ink-outline dark:bg-ink-container"
                 >
                   <option value="1">১০০% সাধারণ</option>
                   <option value="1.5">১৫০% বড়</option>
@@ -557,7 +585,7 @@ export default function App() {
                 <select
                   value={String(speed)}
                   onChange={(e) => setSpeed(parseInt(e.target.value, 10))}
-                  className="rounded-lg border border-outline bg-white px-2 py-1.5 dark:border-ink-outline dark:bg-ink-container"
+                  className="max-w-full rounded-lg border border-outline bg-white px-2 py-2.5 text-xs dark:border-ink-outline dark:bg-ink-container"
                 >
                   <option value="450">ধীরগতি</option>
                   <option value="260">স্বাভাবিক</option>
@@ -572,7 +600,7 @@ export default function App() {
                     type="checkbox"
                     checked={yarnPathOn}
                     onChange={(e) => setYarnPathOn(e.target.checked)}
-                    className="h-4 w-4 accent-vermilion"
+                    className="h-5 w-5 shrink-0 accent-vermilion"
                   />
                   🧶 সুতার পথ দেখান
                 </label>
@@ -582,7 +610,7 @@ export default function App() {
                     <select
                       value={yarnFeeder}
                       onChange={(e) => setYarnFeeder(parseInt(e.target.value, 10))}
-                      className="rounded-lg border border-outline bg-white px-2 py-1 dark:border-ink-outline dark:bg-ink-container"
+                      className="max-w-full rounded-lg border border-outline bg-white px-2 py-2.5 dark:border-ink-outline dark:bg-ink-container"
                     >
                       {design.cams.map((_, i) => (
                         <option key={i} value={i}>
@@ -657,17 +685,19 @@ export default function App() {
             <b>⚠ টেক্সটাইল বিজ্ঞপ্তি:</b> এটি ভিজ্যুয়াল ডিজাইন ও স্ট্রাকচার বোঝার সিএডি টুল।
             সুতার টেনশন, স্ট্রেচ রিকভারি বা বাস্তব GSM ল্যাব ক্যালিব্রেশন সাপেক্ষ।
           </p>
-          <p>
+          {/* Keyboard shortcuts are desktop-only — hidden on touch/small screens. */}
+          <p className="hidden md:block">
             <kbd className="rounded border px-1">Space</kbd> প্লে · <kbd className="rounded border px-1">1-3</kbd> ভিউ ·{' '}
             <kbd className="rounded border px-1">D</kbd> থিম · <kbd className="rounded border px-1">E</kbd> এক্সপোর্ট ·{' '}
             <kbd className="rounded border px-1">←</kbd>
             <kbd className="rounded border px-1">→</kbd> কোর্স
           </p>
+          <p className="md:hidden">মোবাইলে: ৩ডি ঘোরাতে ড্র্যাগ করুন, জুম করতে পিঞ্চ করুন।</p>
         </footer>
       </main>
 
       {toast ? (
-        <div className="fixed bottom-4 left-1/2 z-50 -translate-x-1/2 rounded-full bg-ink px-4 py-2 text-sm text-white shadow-lg">
+        <div className="fixed bottom-4 left-1/2 z-50 w-[calc(100%-2rem)] max-w-md -translate-x-1/2 rounded-full bg-ink px-4 py-2.5 text-center text-sm text-white shadow-lg">
           ✓ {toast}
         </div>
       ) : null}
